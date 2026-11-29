@@ -140,7 +140,7 @@ function BrandLogo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
 
   return (
     <img
-      src="/logo.png"
+      src="/logo.jpg"
       alt="Lerwa Store Logo"
       onError={() => setImgError(true)}
       className={`${dims} rounded-full object-cover border-2 border-[#D4AF37] bg-white shadow-md mx-auto`}
@@ -787,7 +787,7 @@ export default function VendorDashboard() {
                     >
                       <div className="relative w-24 h-28 flex-shrink-0 rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
                         <img
-                          src={p.image_url || "/logo.png"}
+                          src={p.image_url || "/logo.jpg"}
                           alt={p.name}
                           className="w-full h-full object-cover"
                         />
