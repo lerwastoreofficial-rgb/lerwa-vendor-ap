@@ -305,7 +305,7 @@ export default function VendorDashboard() {
       const fileName = `${vendor.id}_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 7)}.${fileExt}`;
 
       const { error: uploadError } = await supabase.storage
-        .from("product-image")
+        .from("product-images")
         .upload(fileName, file);
 
       if (uploadError) {
@@ -315,7 +315,7 @@ export default function VendorDashboard() {
       }
 
       const { data: urlData } = supabase.storage
-        .from("product-image")
+        .from("product-images")
         .getPublicUrl(fileName);
 
       if (urlData?.publicUrl) {
