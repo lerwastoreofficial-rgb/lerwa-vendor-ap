@@ -601,10 +601,14 @@ export default function VendorDashboard() {
     }
   }
 
-  async function deleteProduct(productId: string) {
+ async function deleteProduct(productId: string) {
     if (!confirm(T[lang || "hi"].confirmDelete)) return;
     const { error } = await supabase.from("products").delete().eq("id", productId);
-    if (!error && vendor?.id) fetchVendorData(vendor.id);
+    if (error) {
+      alert("Delete error: " + error.message);
+    } else if (vendor?.id) {
+      fetchVendorData(vendor.id);
+    }
   }
 
   async function updateOrderStatus(orderId: string, newStatus: string) {
