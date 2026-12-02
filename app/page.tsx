@@ -389,7 +389,7 @@ export default function VendorDashboard() {
               </thead>
               <tbody>
                 <tr>
-                  <td><strong>${order.products?.name || "Apparel"}</strong></td>
+                  <td><strong>${order.product_name || order.products?.name || "Apparel"}</strong></td>
                   <td>Color: <strong>${meta.color}</strong><br/>Size: <strong>${meta.size}</strong></td>
                   <td>${order.quantity}</td>
                   <td>₹${order.total_amount}</td>
@@ -1227,7 +1227,7 @@ export default function VendorDashboard() {
                       <div className="flex items-start gap-3.5">
                         <img
                           src={meta.photo}
-                          alt={order.products?.name || "Product"}
+                          alt={order.product_name || order.products?.name || "Product"}
                           className="w-20 h-24 rounded-xl object-contain border-2 border-[#D4AF37] bg-white flex-shrink-0"
                         />
 
@@ -1242,7 +1242,7 @@ export default function VendorDashboard() {
                           </div>
 
                           <h3 className="text-base font-extrabold text-slate-900 leading-snug">
-                            {order.products?.name || "Product"}{" "}
+                            {order.product_name || order.products?.name || "Product"}{" "}
                             <span className="text-amber-700">(Qty: {order.quantity})</span>
                           </h3>
 
@@ -1321,7 +1321,7 @@ export default function VendorDashboard() {
                   <div className="space-y-1.5">
                     <p className="text-[11px] font-bold text-slate-500">{orderDate}</p>
                     <h4 className="text-base font-extrabold text-slate-900">
-                      {selectedOrder.products?.name || "Product"} (x{selectedOrder.quantity})
+                      {selectedOrder.product_name || selectedOrder.products?.name || "Product"} (x{selectedOrder.quantity})
                     </h4>
                     <div className="flex flex-wrap gap-1.5">
                       <span className="px-2.5 py-0.5 rounded-md bg-[#0B192C] text-[#D4AF37] text-xs font-extrabold">
@@ -1421,7 +1421,7 @@ export default function VendorDashboard() {
                         <tbody>
                           <tr>
                             <td className="border border-slate-800 p-1.5 font-bold">
-                              {selectedOrder.products?.name}
+                              {selectedOrder.product_name || selectedOrder.products?.name || "Product"}
                             </td>
                             <td className="border border-slate-800 p-1.5">
                               {meta.color} / <strong>{meta.size}</strong>
