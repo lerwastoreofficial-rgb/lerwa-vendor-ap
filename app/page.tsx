@@ -13,6 +13,7 @@ interface ColorVariant {
   id: string;
   color_name: string;
   image_url: string;
+  images?: string[];
   in_stock: boolean;
   sizes: SizeStockItem[];
 }
@@ -168,8 +169,8 @@ interface DraftVariant {
   id: string;
   colorName: string;
   sizesStr: string;
-  file: File | null;
-  preview: string;
+  files: File[];
+  previews: string[];
 }
 
 export default function VendorDashboard() {
@@ -198,7 +199,7 @@ export default function VendorDashboard() {
   const [mrp, setMrp] = useState("");
   const [price, setPrice] = useState("");
   const [draftVariants, setDraftVariants] = useState<DraftVariant[]>([
-    { id: "v1", colorName: "", sizesStr: "S, M, L, XL", file: null, preview: "" },
+    { id: "v1", colorName: "", sizesStr: "S, M, L, XL", files: [], previews: [] },
   ]);
 
   // Inline Edit Price states
@@ -424,8 +425,8 @@ export default function VendorDashboard() {
         id: `v_${Date.now()}`,
         colorName: "",
         sizesStr: "S, M, L, XL",
-        file: null,
-        preview: "",
+        files: [],
+        previews: [],
       },
     ]);
   }
@@ -455,7 +456,7 @@ export default function VendorDashboard() {
     const text = T[lang || "hi"];
     if (!vendor?.id) return;
 
-    const validDrafts = draftVariants.filter((v) => v.file !== null);
+    const validDrafts = draftVariants.filter((v) => v.files && v.files.length > 0);
     if (validDrafts.length === 0) {
       alert(text.alertNeedVariant);
       return;
@@ -469,25 +470,34 @@ export default function VendorDashboard() {
 
     for (let i = 0; i < validDrafts.length; i++) {
       const dv = validDrafts[i];
-      const file = dv.file!;
-      const fileExt = file.name.split(".").pop() || "jpg";
-      const fileName = `${vendor.id}_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 7)}.${fileExt}`;
+      const variantUploadedUrls: string[] = [];
 
-      const { error: uploadError } = await supabase.storage
-        .from("product-images")
-        .upload(fileName, file);
+      for (let j = 0; j < Math.min(4, dv.files.length); j++) {
+        const file = dv.files[j];
+        const fileExt = file.name.split(".").pop() || "jpg";
+        const fileName = `${vendor.id}_${Date.now()}_${i}_${j}_${Math.random().toString(36).slice(2, 7)}.${fileExt}`;
 
-      if (uploadError) {
-        setLoading(false);
-        alert("Photo upload error: " + uploadError.message);
-        return;
+        const { error: uploadError } = await supabase.storage
+          .from("product-images")
+          .upload(fileName, file);
+
+        if (uploadError) {
+          setLoading(false);
+          alert("Photo upload error: " + uploadError.message);
+          return;
+        }
+
+        const { data: urlData } = supabase.storage
+          .from("product-images")
+          .getPublicUrl(fileName);
+
+        if (urlData?.publicUrl) {
+          variantUploadedUrls.push(urlData.publicUrl);
+          allImageUrls.push(urlData.publicUrl);
+        }
       }
 
-      const { data: urlData } = supabase.storage
-        .from("product-images")
-        .getPublicUrl(fileName);
-
-      const publicUrl = urlData?.publicUrl || "";
+      const publicUrl = variantUploadedUrls[0] || "";
       const cName = dv.colorName.trim() || `Color ${i + 1}`;
 
       let sizeItems: SizeStockItem[] = [];
@@ -506,12 +516,12 @@ export default function VendorDashboard() {
         });
       }
 
-      allImageUrls.push(publicUrl);
       allColorNames.push(cName);
       finalVariants.push({
         id: `var_${Date.now()}_${i}`,
         color_name: cName,
         image_url: publicUrl,
+        images: variantUploadedUrls,
         in_stock: true,
         sizes: sizeItems,
       });
@@ -542,7 +552,7 @@ export default function VendorDashboard() {
       setMrp("");
       setPrice("");
       setDraftVariants([
-        { id: "v1", colorName: "", sizesStr: "S, M, L, XL", file: null, preview: "" },
+        { id: "v1", colorName: "", sizesStr: "S, M, L, XL", files: [], previews: [] },
       ]);
       setShowAddForm(false);
       fetchVendorData(vendor.id);
@@ -921,29 +931,57 @@ export default function VendorDashboard() {
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
                         <div>
                           <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                            {text.photoLabel}
+                            {lang === "hi" ? `?? ??? ?? ????? ????? (?????? 4 ?????) * (${dv.files.length}/4)` : `Photos for this Color (Max 4) * (${dv.files.length}/4)`}
                           </label>
-                          <div className="flex items-center gap-2.5">
-                            {dv.preview && (
-                              <img
-                                src={dv.preview}
-                                alt="preview"
-                                className="w-14 h-16 rounded-lg object-cover border border-slate-300 flex-shrink-0"
+                          <div className="space-y-2">
+                            {dv.previews.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5">
+                                {dv.previews.map((prevUrl, pIdx) => (
+                                  <div key={pIdx} className="relative w-12 h-14 rounded-lg overflow-hidden border border-slate-300 bg-white">
+                                    <img src={prevUrl} alt="preview" className="w-full h-full object-cover" />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const nf = dv.files.filter((_, x) => x !== pIdx);
+                                        const np = dv.previews.filter((_, x) => x !== pIdx);
+                                        updateDraftVariant(dv.id, { files: nf, previews: np });
+                                      }}
+                                      className="absolute top-0 right-0 bg-red-600 text-white text-[9px] w-4 h-4 flex items-center justify-center font-bold cursor-pointer"
+                                    >
+                                      ?
+                                    </button>
+                                    {pIdx === 0 && (
+                                      <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] text-amber-300 text-center font-bold">
+                                        Main
+                                      </span>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            {dv.files.length < 4 && (
+                              <input
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                required={dv.files.length === 0}
+                                onChange={(e) => {
+                                  const picked = Array.from(e.target.files || []);
+                                  if (picked.length === 0) return;
+                                  const combinedFiles = [...dv.files, ...picked].slice(0, 4);
+                                  const combinedPreviews = [
+                                    ...dv.previews,
+                                    ...picked.map((f) => URL.createObjectURL(f)),
+                                  ].slice(0, 4);
+                                  updateDraftVariant(dv.id, {
+                                    files: combinedFiles,
+                                    previews: combinedPreviews,
+                                  });
+                                  e.target.value = "";
+                                }}
+                                className="block w-full text-[11px] text-slate-700 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0B192C] file:text-[#D4AF37] cursor-pointer"
                               />
                             )}
-                            <input
-                              type="file"
-                              accept="image/*"
-                              required={!dv.file}
-                              onChange={(e) => {
-                                const f = e.target.files?.[0] || null;
-                                updateDraftVariant(dv.id, {
-                                  file: f,
-                                  preview: f ? URL.createObjectURL(f) : "",
-                                });
-                              }}
-                              className="block w-full text-[11px] text-slate-700 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0B192C] file:text-[#D4AF37] cursor-pointer"
-                            />
                           </div>
                         </div>
 
