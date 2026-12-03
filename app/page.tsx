@@ -146,7 +146,39 @@ function BrandLogo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
       : "w-10 h-10 text-sm";
 
   if (imgError) {
-    return (
+  async function handleSaveNewVendorPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!forceResetVendor) return;
+    const p1 = newVendorPassInput.trim();
+    const p2 = confirmVendorPassInput.trim();
+    if (p1.length < 4) {
+      alert("Naya password kam se kam 4 akshar ka rakhein.");
+      return;
+    }
+    if (p1 !== p2) {
+      alert("Dono password match nahi kar rahe hain. Dobara check karein.");
+      return;
+    }
+    setUpdatingPass(true);
+    const { error } = await supabase
+      .from("vendors")
+      .update({ password: p1, must_reset_password: false })
+      .eq("id", forceResetVendor.id);
+    setUpdatingPass(false);
+    if (error) {
+      alert("Password update nahi ho saka: " + error.message);
+      return;
+    }
+    const updatedVendor = { ...forceResetVendor, password: p1, must_reset_password: false };
+    setForceResetVendor(null);
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("lerwa_vendor", JSON.stringify(updatedVendor));
+    }
+    alert("Aapka naya password safaltapurvak set ho gaya hai! Ab aap login kar sakte hain.");
+    window.location.reload();
+  }
+
+  return (
       <div
         className={`${dims} rounded-full bg-gradient-to-br from-[#D4AF37] to-amber-500 text-[#0B192C] font-black flex items-center justify-center border-2 border-white shadow-md mx-auto`}
       >
@@ -182,6 +214,10 @@ export default function VendorDashboard() {
   const [passInput, setPassInput] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
+  const [forceResetVendor, setForceResetVendor] = useState<any>(null);
+  const [newVendorPassInput, setNewVendorPassInput] = useState("");
+  const [confirmVendorPassInput, setConfirmVendorPassInput] = useState("");
+  const [updatingPass, setUpdatingPass] = useState(false);
 
   const [activeTab, setActiveTab] = useState<"products" | "orders">("orders");
   const [products, setProducts] = useState<any[]>([]);
