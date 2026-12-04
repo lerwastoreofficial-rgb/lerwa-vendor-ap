@@ -188,6 +188,43 @@ export default function VendorDashboard() {
   const [confirmVendorPassInput, setConfirmVendorPassInput] = useState("");
   const [updatingPass, setUpdatingPass] = useState(false);
 
+  const [showNotifMenu, setShowNotifMenu] = useState(false);
+  const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [showChangePassModal, setShowChangePassModal] = useState(false);
+  const [showHelpModal, setShowHelpModal] = useState(false);
+  const [profileNewPass, setProfileNewPass] = useState("");
+  const [profileConfirmPass, setProfileConfirmPass] = useState("");
+  const [savingProfilePass, setSavingProfilePass] = useState(false);
+  const [newOrderToast, setNewOrderToast] = useState<string | null>(null);
+  const [prevOrderIds, setPrevOrderIds] = useState<string[] | null>(null);
+
+  async function handleProfilePasswordUpdate(e: React.FormEvent) {
+    e.preventDefault();
+    if (!profileNewPass || profileNewPass.length < 4) {
+      alert(lang === "hi" ? "कम से कम 4 अक्षर का पासवर्ड डालें" : "Enter at least 4 characters");
+      return;
+    }
+    if (profileNewPass !== profileConfirmPass) {
+      alert(lang === "hi" ? "दोनों पासवर्ड मेल नहीं खा रहे हैं" : "Passwords do not match");
+      return;
+    }
+    setSavingProfilePass(true);
+    const { error } = await supabase
+      .from("vendors")
+      .update({ password: profileNewPass })
+      .eq("id", vendor.id);
+    setSavingProfilePass(false);
+    if (error) {
+      alert(lang === "hi" ? "पासवर्ड अपडेट नहीं हो पाया" : "Failed to update password");
+    } else {
+      alert(lang === "hi" ? "पासवर्ड सफलतापूर्वक बदल गया!" : "Password changed successfully!");
+      setProfileNewPass("");
+      setProfileConfirmPass("");
+      setShowChangePassModal(false);
+    }
+  }
+
+
   async function handleSaveNewVendorPassword(e: React.FormEvent) {
     e.preventDefault();
     if (!forceResetVendor) return;
@@ -223,6 +260,66 @@ export default function VendorDashboard() {
   const [activeTab, setActiveTab] = useState<"products" | "orders">("orders");
   const [products, setProducts] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
+
+  function playNewOrderAlert() {
+    try {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.setValueAtTime(1174, ctx.currentTime + 0.15);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.5);
+      }
+    } catch (e) {}
+
+    try {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const msgEn = new SpeechSynthesisUtterance("Received new order");
+        msgEn.lang = "en-IN";
+        msgEn.rate = 0.95;
+        const msgHi = new SpeechSynthesisUtterance("नया ऑर्डर प्राप्त हुआ");
+        msgHi.lang = "hi-IN";
+        msgHi.rate = 0.95;
+        window.speechSynthesis.speak(msgEn);
+        window.speechSynthesis.speak(msgHi);
+      }
+    } catch (e) {}
+  }
+
+  useEffect(() => {
+    if (!vendor?.id) return;
+    const interval = setInterval(() => {
+      fetchVendorData(vendor.id);
+    }, 10000);
+    return () => clearInterval(interval);
+  }, [vendor?.id]);
+
+  useEffect(() => {
+    if (!orders) return;
+    const currentIds = orders.map((o: any) => String(o.id));
+    if (prevOrderIds === null) {
+      setPrevOrderIds(currentIds);
+      return;
+    }
+    const newlyArrived = orders.filter((o: any) => !prevOrderIds.includes(String(o.id)));
+    if (newlyArrived.length > 0) {
+      const latest = newlyArrived[0];
+      setNewOrderToast(`New Order: ${latest.product_name || "Item"} (Qty: ${latest.quantity || 1})`);
+      playNewOrderAlert();
+      setTimeout(() => setNewOrderToast(null), 8000);
+    }
+    setPrevOrderIds(currentIds);
+  }, [orders]);
+
   const [showAddForm, setShowAddForm] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -781,35 +878,248 @@ export default function VendorDashboard() {
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 pb-10">
       {/* TOP BRAND HEADER */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 shadow-sm">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+      {/* LIVE NEW ORDER POPUP BANNER */}
+      {newOrderToast && (
+        <div
+          onClick={() => { setActiveTab("orders"); setNewOrderToast(null); }}
+          className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-emerald-600 text-white px-4 py-3 rounded-2xl shadow-xl border border-emerald-400 flex items-center justify-between gap-3 cursor-pointer animate-bounce"
+        >
+          <div className="flex items-center gap-2.5">
+            <span className="text-xl">🔔</span>
+            <div>
+              <p className="text-xs font-black uppercase tracking-wider">Received New Order • नया ऑर्डर प्राप्त हुआ</p>
+              <p className="text-xs font-semibold text-emerald-100">{newOrderToast}</p>
+            </div>
+          </div>
+          <span className="text-xs font-black bg-white/20 px-2 py-1 rounded-lg">VIEW</span>
+        </div>
+      )}
+
+      {/* TOP BRAND HEADER */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-4 py-3 shadow-sm">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
             <BrandLogo size="sm" />
             <div>
-              <h1 className="text-base sm:text-lg font-black tracking-wider text-slate-900 leading-none">
+              <h1 className="text-sm sm:text-lg font-black tracking-wider text-slate-900 leading-none">
                 LERWA <span className="text-amber-600">STORE</span>
               </h1>
-              <p className="text-[10px] font-extrabold tracking-[0.2em] text-slate-500 uppercase mt-1">
+              <p className="text-[9px] sm:text-[10px] font-extrabold tracking-[0.2em] text-slate-500 uppercase mt-1">
                 VENDOR APP
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+
+          <div className="flex items-center gap-1.5 sm:gap-2 relative">
             <button
               onClick={() => selectLanguage(lang === "hi" ? "en" : "hi")}
               className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 cursor-pointer"
             >
               {lang === "hi" ? "EN" : "Hindi"}
             </button>
-            <button
-              onClick={handleLogout}
-              className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer"
-            >
-              {text.logout}
-            </button>
+
+            {/* NOTIFICATION BELL */}
+            <div className="relative">
+              <button
+                onClick={() => {
+                  setShowNotifMenu(!showNotifMenu);
+                  setShowProfileMenu(false);
+                }}
+                aria-label="Notifications"
+                className="relative p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer"
+              >
+                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                </svg>
+                {orders.filter((o: any) => !o.status || o.status === "Pending").length > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center shadow">
+                    {orders.filter((o: any) => !o.status || o.status === "Pending").length}
+                  </span>
+                )}
+              </button>
+
+              {showNotifMenu && (
+                <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 z-50 space-y-2">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-xs font-black text-slate-800 uppercase">Notifications</span>
+                    <button
+                      onClick={() => playNewOrderAlert()}
+                      className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200 cursor-pointer"
+                    >
+                      Test Sound
+                    </button>
+                  </div>
+                  {orders.filter((o: any) => !o.status || o.status === "Pending").length === 0 ? (
+                    <p className="text-xs text-slate-400 py-4 text-center font-semibold">
+                      {lang === "hi" ? "अभी कोई नया पेंडिंग ऑर्डर नहीं है" : "No new pending orders"}
+                    </p>
+                  ) : (
+                    <div className="max-h-60 overflow-y-auto space-y-1.5">
+                      {orders
+                        .filter((o: any) => !o.status || o.status === "Pending")
+                        .map((o: any) => (
+                          <button
+                            key={o.id}
+                            onClick={() => {
+                              setActiveTab("orders");
+                              setShowNotifMenu(false);
+                            }}
+                            className="w-full text-left p-2 rounded-xl bg-amber-50/70 hover:bg-amber-100 border border-amber-200/70 transition cursor-pointer"
+                          >
+                            <p className="text-xs font-black text-slate-900 truncate">
+                              {o.product_name || "New Order"} (Qty: {o.quantity || 1})
+                            </p>
+                            <p className="text-[11px] font-bold text-emerald-700">
+                              ₹{o.total_amount} • {o.payment_method || "COD"}
+                            </p>
+                          </button>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* PROFILE BUTTON & MENU */}
+            <div className="relative">
+              <button
+                onClick={() => {
+                  setShowProfileMenu(!showProfileMenu);
+                  setShowNotifMenu(false);
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-extrabold cursor-pointer shadow-sm"
+              >
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                </svg>
+                <span>{lang === "hi" ? "प्रोफ़ाइल" : "Profile"}</span>
+              </button>
+
+              {showProfileMenu && (
+                <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 z-50 space-y-1">
+                  <div className="px-3 py-2 border-b border-slate-100">
+                    <p className="text-xs font-black text-slate-900 truncate">{vendor.shop_name}</p>
+                    <p className="text-[11px] font-semibold text-slate-500 truncate">{vendor.owner_name}</p>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      setShowProfileMenu(false);
+                      setShowChangePassModal(true);
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>🔑</span>
+                    <span>{lang === "hi" ? "पासवर्ड बदलें (Change Password)" : "Change Password"}</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      setShowProfileMenu(false);
+                      setShowHelpModal(true);
+                    }}
+                    className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>❓</span>
+                    <span>{lang === "hi" ? "हेल्प और सपोर्ट (Help)" : "Help & Support"}</span>
+                  </button>
+
+                  <div className="border-t border-slate-100 pt-1">
+                    <button
+                      onClick={() => {
+                        setShowProfileMenu(false);
+                        handleLogout();
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-extrabold text-rose-700 flex items-center gap-2 cursor-pointer"
+                    >
+                      <span>🚪</span>
+                      <span>{text.logout}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </header>
+
+      {/* CHANGE PASSWORD MODAL */}
+      {showChangePassModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-slate-900">
+                {lang === "hi" ? "पासवर्ड बदलें (Change Password)" : "Change Password"}
+              </h3>
+              <button onClick={() => setShowChangePassModal(false)} className="text-slate-400 hover:text-slate-700 font-black text-base cursor-pointer">✕</button>
+            </div>
+            <form onSubmit={handleProfilePasswordUpdate} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  {lang === "hi" ? "नया पासवर्ड" : "New Password"}
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={profileNewPass}
+                  onChange={(e) => setProfileNewPass(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  placeholder="••••••••"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  {lang === "hi" ? "नया पासवर्ड दोबारा डालें" : "Confirm New Password"}
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={profileConfirmPass}
+                  onChange={(e) => setProfileConfirmPass(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  placeholder="••••••••"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={savingProfilePass}
+                className="w-full py-2.5 rounded-xl bg-slate-900 text-amber-300 text-xs font-black uppercase tracking-wider cursor-pointer disabled:opacity-50"
+              >
+                {savingProfilePass ? "Saving..." : lang === "hi" ? "पासवर्ड सेव करें" : "Save Password"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* HELP & SUPPORT MODAL */}
+      {showHelpModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-black text-slate-900">
+                {lang === "hi" ? "Lerwa Store वेंडर सहायता" : "Lerwa Store Vendor Help"}
+              </h3>
+              <button onClick={() => setShowHelpModal(false)} className="text-slate-400 hover:text-slate-700 font-black text-base cursor-pointer">✕</button>
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              {lang === "hi"
+                ? "ऑर्डर पैकिंग, डिलीवरी, या नया प्रोडक्ट जोड़ने में किसी भी मदद के लिए Lerwa Store एडमिन टीम से संपर्क करें।"
+                : "For help with order packing, dispatch, or product listing, contact the Lerwa Store admin team."}
+            </p>
+            <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950 space-y-1">
+              <p>Store: Lerwa Store (Madhupur, Deoghar)</p>
+              <p>Support Hours: 9:00 AM – 8:00 PM</p>
+            </div>
+            <button
+              onClick={() => setShowHelpModal(false)}
+              className="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
+            >
+              {lang === "hi" ? "बंद करें" : "Close"}
+            </button>
+          </div>
+        </div>
+      )}
 
       <main className="max-w-5xl mx-auto px-4 py-5 space-y-5">
         {/* VENDOR IDENTITY BANNER */}
