@@ -189,6 +189,14 @@ export default function VendorDashboard() {
   const [updatingPass, setUpdatingPass] = useState(false);
 
   const [showNotifMenu, setShowNotifMenu] = useState(false);
+  const [authIdentity, setAuthIdentity] = useState<{ email?: string; phone?: string }>({});
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user) {
+        setAuthIdentity({ email: data.user.email || "", phone: data.user.phone || "" });
+      }
+    });
+  }, []);
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
       const saved = window.localStorage.getItem("lerwa_sound_enabled");
@@ -1066,11 +1074,31 @@ export default function VendorDashboard() {
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                 </svg>
-                <span>{lang === "hi" ? "प्रोफ़ाइल" : "Profile"}</span>
+                <span>{lang === "hi" ? "\u092a\u094d\u0930\u094b\u092b\u093c\u093e\u0907\u0932" : "Profile"}</span>
               </button>
 
               {showProfileMenu && (
                 <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 z-50 space-y-1">
+                  <div className="px-3 py-2.5 mb-1.5 rounded-xl bg-amber-50/90 border border-amber-200/80">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-amber-800">
+                      {lang === "hi" ? "\u0932\u0949\u0917\u093f\u0928 \u0916\u093e\u0924\u093e \u0935\u093f\u0935\u0930\u0923" : "LOGGED IN ACCOUNT"}
+                    </p>
+                    <p className="text-xs font-extrabold text-slate-900 truncate mt-0.5">
+                      {vendor?.shop_name || vendor?.name || "Lerwa Vendor"}
+                    </p>
+                    {(vendor?.phone || vendor?.mobile || vendor?.whatsapp || authIdentity.phone) && (
+                      <p className="text-[11px] font-bold text-slate-700 mt-1 flex items-center gap-1.5 break-all">
+                        <span>{"\u{1F4F1}"}</span>
+                        <span>{vendor?.phone || vendor?.mobile || vendor?.whatsapp || authIdentity.phone}</span>
+                      </p>
+                    )}
+                    {(vendor?.email || authIdentity.email) && (
+                      <p className="text-[11px] font-bold text-slate-700 mt-0.5 flex items-center gap-1.5 break-all">
+                        <span>{"\u2709\uFE0F"}</span>
+                        <span>{vendor?.email || authIdentity.email}</span>
+                      </p>
+                    )}
+                  </div>
                   <div className="px-3 py-2 border-b border-slate-100">
                     <p className="text-xs font-black text-slate-900 truncate">{vendor.shop_name}</p>
                     <p className="text-[11px] font-semibold text-slate-500 truncate">{vendor.owner_name}</p>
@@ -1084,7 +1112,7 @@ export default function VendorDashboard() {
                     className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
                   >
                     <span>🔑</span>
-                    <span>{lang === "hi" ? "पासवर्ड बदलें" : "Change Password"}</span>
+                    <span>{lang === "hi" ? "\u092a\u093e\u0938\u0935\u0930\u094d\u0921 \u092c\u0926\u0932\u0947\u0902" : "Change Password"}</span>
                   </button>
 
                   <button
@@ -1095,7 +1123,7 @@ export default function VendorDashboard() {
                     className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
                   >
                     <span>❓</span>
-                    <span>{lang === "hi" ? "सहायता और सपोर्ट" : "Help & Support"}</span>
+                    <span>{lang === "hi" ? "\u0938\u0939\u093e\u092f\u0924\u093e \u0914\u0930 \u0938\u092a\u094b\u0930\u094d\u091f" : "Help & Support"}</span>
                   </button>
 
                   <div className="border-t border-slate-100 pt-1">
