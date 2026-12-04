@@ -1178,27 +1178,30 @@ export default function VendorDashboard() {
           <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">PRODUCT</h2>
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
             <button
+              type="button"
               onClick={() => openCategoryPopup("add_product", lang === "hi" ? "नया प्रोडक्ट जोड़ें (Add Product)" : "Add New Product")}
-              className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
+              className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg font-black text-emerald-700 block leading-none">+</span>
               <span className="text-[11px] sm:text-xs font-extrabold text-emerald-950 block mt-2">ADD PRODUCT</span>
             </button>
             <button
-              onClick={() => { setActiveTab("products"); setShowAddForm(false); }}
-              className="p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100/80 border border-sky-200 text-left transition shadow-sm cursor-pointer"
+              type="button"
+              onClick={() => openCategoryPopup("total_products", lang === "hi" ? "कुल प्रोडक्ट्स (Total Products)" : "Total Products")}
+              className="p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 active:scale-95 border border-sky-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg sm:text-xl font-black text-sky-900 block leading-none">
-                {products.filter((p) => !p.is_deleted).length}
+                {products.filter((p: any) => !p.is_deleted).length}
               </span>
               <span className="text-[11px] sm:text-xs font-extrabold text-sky-950 block mt-2">TOTAL PRODUCT</span>
             </button>
             <button
-              onClick={() => { setActiveTab("products"); setShowAddForm(false); }}
-              className="p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100/80 border border-rose-200 text-left transition shadow-sm cursor-pointer"
+              type="button"
+              onClick={() => openCategoryPopup("deleted_products", lang === "hi" ? "डिलीट किए गए प्रोडक्ट्स" : "Deleted Products")}
+              className="p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 active:scale-95 border border-rose-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg sm:text-xl font-black text-rose-800 block leading-none">
-                {products.filter((p) => p.is_deleted).length}
+                {products.filter((p: any) => p.is_deleted).length}
               </span>
               <span className="text-[11px] sm:text-xs font-extrabold text-rose-950 block mt-2">DELETED PRODUCT</span>
             </button>
@@ -1209,32 +1212,60 @@ export default function VendorDashboard() {
         <section className="space-y-2.5">
           <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">ORDER</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-left transition shadow-sm cursor-pointer">
-              <span className="text-xl font-black text-amber-800 block leading-none">{orders.filter((o) => !o.status || o.status === "Pending").length}</span>
+            <button
+              type="button"
+              onClick={() => openCategoryPopup("orders", "RECENT ORDERS", "Pending")}
+              className="p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-200 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-amber-800 block leading-none">{orders.filter((o: any) => !o.status || o.status === "Pending").length}</span>
               <span className="text-[11px] font-extrabold text-amber-950 block mt-2">RECENT ORDER</span>
             </button>
-            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200 text-left transition shadow-sm cursor-pointer">
-              <span className="text-xl font-black text-blue-800 block leading-none">{orders.filter((o) => o.status === "Packed").length}</span>
+            <button
+              type="button"
+              onClick={() => openCategoryPopup("orders", "PACKED ORDERS", "Packed")}
+              className="p-3.5 rounded-2xl bg-blue-50 hover:bg-blue-100 active:scale-95 border border-blue-200 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-blue-800 block leading-none">{orders.filter((o: any) => o.status === "Packed").length}</span>
               <span className="text-[11px] font-extrabold text-blue-950 block mt-2">PACKED ORDER</span>
             </button>
-            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100/80 border border-purple-200 text-left transition shadow-sm cursor-pointer">
-              <span className="text-xl font-black text-purple-800 block leading-none">{orders.filter((o) => o.status === "Dispatched").length}</span>
+            <button
+              type="button"
+              onClick={() => openCategoryPopup("orders", "DISPATCHED ORDERS", "Dispatched")}
+              className="p-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100 active:scale-95 border border-purple-200 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-purple-800 block leading-none">{orders.filter((o: any) => o.status === "Dispatched").length}</span>
               <span className="text-[11px] font-extrabold text-purple-950 block mt-2">DISPATCHED ORDER</span>
             </button>
-            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-left transition shadow-sm cursor-pointer">
-              <span className="text-xl font-black text-emerald-800 block leading-none">{orders.filter((o) => o.status === "Delivered").length}</span>
+            <button
+              type="button"
+              onClick={() => openCategoryPopup("orders", "DELIVERED ORDERS", "Delivered")}
+              className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-emerald-800 block leading-none">{orders.filter((o: any) => o.status === "Delivered").length}</span>
               <span className="text-[11px] font-extrabold text-emerald-950 block mt-2">DELIVERED ORDER</span>
             </button>
-            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-red-50 hover:bg-red-100/80 border border-red-200 text-left transition shadow-sm cursor-pointer">
-              <span className="text-xl font-black text-red-700 block leading-none">{orders.filter((o) => o.status === "Cancelled").length}</span>
+            <button
+              type="button"
+              onClick={() => openCategoryPopup("orders", "CANCELLED ORDERS", "Cancelled")}
+              className="p-3.5 rounded-2xl bg-red-50 hover:bg-red-100 active:scale-95 border border-red-200 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-red-700 block leading-none">{orders.filter((o: any) => o.status === "Cancelled").length}</span>
               <span className="text-[11px] font-extrabold text-red-950 block mt-2">CANCELLED ORDER</span>
             </button>
-            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-orange-50 hover:bg-orange-100/80 border border-orange-200 text-left transition shadow-sm cursor-pointer">
-              <span className="text-xl font-black text-orange-800 block leading-none">{orders.filter((o) => o.status === "Return").length}</span>
+            <button
+              type="button"
+              onClick={() => openCategoryPopup("orders", "RETURN ORDERS", "Return")}
+              className="p-3.5 rounded-2xl bg-orange-50 hover:bg-orange-100 active:scale-95 border border-orange-200 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-orange-800 block leading-none">{orders.filter((o: any) => o.status === "Return").length}</span>
               <span className="text-[11px] font-extrabold text-orange-950 block mt-2">RETURN ORDER</span>
             </button>
-            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-yellow-50 hover:bg-yellow-100/80 border border-yellow-300 text-left transition shadow-sm cursor-pointer">
-              <span className="text-xl font-black text-yellow-800 block leading-none">{orders.filter((o) => o.status === "Exchange").length}</span>
+            <button
+              type="button"
+              onClick={() => openCategoryPopup("orders", "EXCHANGE ORDERS", "Exchange")}
+              className="p-3.5 rounded-2xl bg-yellow-50 hover:bg-yellow-100 active:scale-95 border border-yellow-300 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-yellow-800 block leading-none">{orders.filter((o: any) => o.status === "Exchange").length}</span>
               <span className="text-[11px] font-extrabold text-yellow-950 block mt-2">EXCHANGE ORDER</span>
             </button>
           </div>
