@@ -146,37 +146,6 @@ function BrandLogo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
       : "w-10 h-10 text-sm";
 
   if (imgError) {
-  async function handleSaveNewVendorPassword(e: React.FormEvent) {
-    e.preventDefault();
-    if (!forceResetVendor) return;
-    const p1 = newVendorPassInput.trim();
-    const p2 = confirmVendorPassInput.trim();
-    if (p1.length < 4) {
-      alert("Naya password kam se kam 4 akshar ka rakhein.");
-      return;
-    }
-    if (p1 !== p2) {
-      alert("Dono password match nahi kar rahe hain. Dobara check karein.");
-      return;
-    }
-    setUpdatingPass(true);
-    const { error } = await supabase
-      .from("vendors")
-      .update({ password: p1, must_reset_password: false })
-      .eq("id", forceResetVendor.id);
-    setUpdatingPass(false);
-    if (error) {
-      alert("Password update nahi ho saka: " + error.message);
-      return;
-    }
-    const updatedVendor = { ...forceResetVendor, password: p1, must_reset_password: false };
-    setForceResetVendor(null);
-    if (typeof localStorage !== "undefined") {
-      localStorage.setItem("lerwa_vendor", JSON.stringify(updatedVendor));
-    }
-    alert("Aapka naya password safaltapurvak set ho gaya hai! Ab aap login kar sakte hain.");
-    window.location.reload();
-  }
 
   return (
       <div
@@ -218,6 +187,38 @@ export default function VendorDashboard() {
   const [newVendorPassInput, setNewVendorPassInput] = useState("");
   const [confirmVendorPassInput, setConfirmVendorPassInput] = useState("");
   const [updatingPass, setUpdatingPass] = useState(false);
+
+  async function handleSaveNewVendorPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (!forceResetVendor) return;
+    const p1 = newVendorPassInput.trim();
+    const p2 = confirmVendorPassInput.trim();
+    if (p1.length < 4) {
+      alert("Naya password kam se kam 4 akshar ka rakhein.");
+      return;
+    }
+    if (p1 !== p2) {
+      alert("Dono password match nahi kar rahe hain. Dobara check karein.");
+      return;
+    }
+    setUpdatingPass(true);
+    const { error } = await supabase
+      .from("vendors")
+      .update({ password: p1, must_reset_password: false })
+      .eq("id", forceResetVendor.id);
+    setUpdatingPass(false);
+    if (error) {
+      alert("Password update nahi ho saka: " + error.message);
+      return;
+    }
+    const updatedVendor = { ...forceResetVendor, password: p1, must_reset_password: false };
+    setForceResetVendor(null);
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("lerwa_vendor", JSON.stringify(updatedVendor));
+    }
+    alert("Aapka naya password safaltapurvak set ho gaya hai! Ab aap login kar sakte hain.");
+    window.location.reload();
+  }
 
   const [activeTab, setActiveTab] = useState<"products" | "orders">("orders");
   const [products, setProducts] = useState<any[]>([]);
@@ -793,13 +794,12 @@ export default function VendorDashboard() {
               </p>
             </div>
           </div>
-
           <div className="flex items-center gap-2">
             <button
               onClick={() => selectLanguage(lang === "hi" ? "en" : "hi")}
               className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 cursor-pointer"
             >
-              {lang === "hi" ? "EN" : "हिंदी"}
+              {lang === "hi" ? "EN" : "Hindi"}
             </button>
             <button
               onClick={handleLogout}
@@ -827,162 +827,80 @@ export default function VendorDashboard() {
           </span>
         </div>
 
-        {/* 1. PRODUCT SECTION (PASTEL CARDS) */}
+        {/* 1. PRODUCT SECTION */}
         <section className="space-y-2.5">
-          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
-            PRODUCT
-          </h2>
+          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">PRODUCT</h2>
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
             <button
-              onClick={() => {
-                setActiveTab("products");
-                setShowAddForm(true);
-              }}
+              onClick={() => { setActiveTab("products"); setShowAddForm(true); }}
               className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg font-black text-emerald-700 block leading-none">+</span>
-              <span className="text-[11px] sm:text-xs font-extrabold text-emerald-950 block mt-2">
-                ADD PRODUCT
-              </span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-emerald-950 block mt-2">ADD PRODUCT</span>
             </button>
-
             <button
-              onClick={() => {
-                setActiveTab("products");
-                setShowAddForm(false);
-              }}
-              className={`p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100/80 border text-left transition shadow-sm cursor-pointer ${
-                activeTab === "products" && !showAddForm ? "border-sky-500 ring-2 ring-sky-200" : "border-sky-200"
-              }`}
+              onClick={() => { setActiveTab("products"); setShowAddForm(false); }}
+              className="p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100/80 border border-sky-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg sm:text-xl font-black text-sky-900 block leading-none">
                 {products.filter((p) => !p.is_deleted).length}
               </span>
-              <span className="text-[11px] sm:text-xs font-extrabold text-sky-950 block mt-2">
-                TOTAL PRODUCT
-              </span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-sky-950 block mt-2">TOTAL PRODUCT</span>
             </button>
-
             <button
-              onClick={() => {
-                setActiveTab("products");
-                setShowAddForm(false);
-              }}
+              onClick={() => { setActiveTab("products"); setShowAddForm(false); }}
               className="p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100/80 border border-rose-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg sm:text-xl font-black text-rose-800 block leading-none">
                 {products.filter((p) => p.is_deleted).length}
               </span>
-              <span className="text-[11px] sm:text-xs font-extrabold text-rose-950 block mt-2">
-                DELETED PRODUCT
-              </span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-rose-950 block mt-2">DELETED PRODUCT</span>
             </button>
           </div>
         </section>
 
-        {/* 2. ORDER SECTION (7 CATEGORY-WISE PASTEL BOXES) */}
+        {/* 2. ORDER SECTION */}
         <section className="space-y-2.5">
-          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
-            ORDER
-          </h2>
+          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">ORDER</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
-            <button
-              onClick={() => setActiveTab("orders")}
-              className="p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-left transition shadow-sm cursor-pointer"
-            >
-              <span className="text-xl font-black text-amber-800 block leading-none">
-                {orders.filter((o) => !o.status || o.status === "Pending").length}
-              </span>
-              <span className="text-[11px] font-extrabold text-amber-950 block mt-2">
-                RECENT ORDER
-              </span>
+            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-left transition shadow-sm cursor-pointer">
+              <span className="text-xl font-black text-amber-800 block leading-none">{orders.filter((o) => !o.status || o.status === "Pending").length}</span>
+              <span className="text-[11px] font-extrabold text-amber-950 block mt-2">RECENT ORDER</span>
             </button>
-
-            <button
-              onClick={() => setActiveTab("orders")}
-              className="p-3.5 rounded-2xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200 text-left transition shadow-sm cursor-pointer"
-            >
-              <span className="text-xl font-black text-blue-800 block leading-none">
-                {orders.filter((o) => o.status === "Packed").length}
-              </span>
-              <span className="text-[11px] font-extrabold text-blue-950 block mt-2">
-                PACKED ORDER
-              </span>
+            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200 text-left transition shadow-sm cursor-pointer">
+              <span className="text-xl font-black text-blue-800 block leading-none">{orders.filter((o) => o.status === "Packed").length}</span>
+              <span className="text-[11px] font-extrabold text-blue-950 block mt-2">PACKED ORDER</span>
             </button>
-
-            <button
-              onClick={() => setActiveTab("orders")}
-              className="p-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100/80 border border-purple-200 text-left transition shadow-sm cursor-pointer"
-            >
-              <span className="text-xl font-black text-purple-800 block leading-none">
-                {orders.filter((o) => o.status === "Dispatched").length}
-              </span>
-              <span className="text-[11px] font-extrabold text-purple-950 block mt-2">
-                DISPATCHED ORDER
-              </span>
+            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100/80 border border-purple-200 text-left transition shadow-sm cursor-pointer">
+              <span className="text-xl font-black text-purple-800 block leading-none">{orders.filter((o) => o.status === "Dispatched").length}</span>
+              <span className="text-[11px] font-extrabold text-purple-950 block mt-2">DISPATCHED ORDER</span>
             </button>
-
-            <button
-              onClick={() => setActiveTab("orders")}
-              className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
-            >
-              <span className="text-xl font-black text-emerald-800 block leading-none">
-                {orders.filter((o) => o.status === "Delivered").length}
-              </span>
-              <span className="text-[11px] font-extrabold text-emerald-950 block mt-2">
-                DELIVERED ORDER
-              </span>
+            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-left transition shadow-sm cursor-pointer">
+              <span className="text-xl font-black text-emerald-800 block leading-none">{orders.filter((o) => o.status === "Delivered").length}</span>
+              <span className="text-[11px] font-extrabold text-emerald-950 block mt-2">DELIVERED ORDER</span>
             </button>
-
-            <button
-              onClick={() => setActiveTab("orders")}
-              className="p-3.5 rounded-2xl bg-red-50 hover:bg-red-100/80 border border-red-200 text-left transition shadow-sm cursor-pointer"
-            >
-              <span className="text-xl font-black text-red-700 block leading-none">
-                {orders.filter((o) => o.status === "Cancelled").length}
-              </span>
-              <span className="text-[11px] font-extrabold text-red-950 block mt-2">
-                CANCELLED ORDER
-              </span>
+            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-red-50 hover:bg-red-100/80 border border-red-200 text-left transition shadow-sm cursor-pointer">
+              <span className="text-xl font-black text-red-700 block leading-none">{orders.filter((o) => o.status === "Cancelled").length}</span>
+              <span className="text-[11px] font-extrabold text-red-950 block mt-2">CANCELLED ORDER</span>
             </button>
-
-            <button
-              onClick={() => setActiveTab("orders")}
-              className="p-3.5 rounded-2xl bg-orange-50 hover:bg-orange-100/80 border border-orange-200 text-left transition shadow-sm cursor-pointer"
-            >
-              <span className="text-xl font-black text-orange-800 block leading-none">
-                {orders.filter((o) => o.status === "Return").length}
-              </span>
-              <span className="text-[11px] font-extrabold text-orange-950 block mt-2">
-                RETURN ORDER
-              </span>
+            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-orange-50 hover:bg-orange-100/80 border border-orange-200 text-left transition shadow-sm cursor-pointer">
+              <span className="text-xl font-black text-orange-800 block leading-none">{orders.filter((o) => o.status === "Return").length}</span>
+              <span className="text-[11px] font-extrabold text-orange-950 block mt-2">RETURN ORDER</span>
             </button>
-
-            <button
-              onClick={() => setActiveTab("orders")}
-              className="p-3.5 rounded-2xl bg-yellow-50 hover:bg-yellow-100/80 border border-yellow-300 text-left transition shadow-sm cursor-pointer"
-            >
-              <span className="text-xl font-black text-yellow-800 block leading-none">
-                {orders.filter((o) => o.status === "Exchange").length}
-              </span>
-              <span className="text-[11px] font-extrabold text-yellow-950 block mt-2">
-                EXCHANGE ORDER
-              </span>
+            <button onClick={() => setActiveTab("orders")} className="p-3.5 rounded-2xl bg-yellow-50 hover:bg-yellow-100/80 border border-yellow-300 text-left transition shadow-sm cursor-pointer">
+              <span className="text-xl font-black text-yellow-800 block leading-none">{orders.filter((o) => o.status === "Exchange").length}</span>
+              <span className="text-[11px] font-extrabold text-yellow-950 block mt-2">EXCHANGE ORDER</span>
             </button>
           </div>
         </section>
 
-        {/* 3. PAYMENT SECTION (WHITE UNCLICKABLE CARD) */}
+        {/* 3. PAYMENT SECTION (UNCLICKABLE) */}
         <section className="space-y-2.5">
-          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
-            PAYMENT
-          </h2>
+          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">PAYMENT</h2>
           <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-between select-none pointer-events-none">
             <div>
               <p className="text-sm font-black text-slate-800">VENDOR PAYOUT & SETTLEMENT</p>
-              <p className="text-xs font-semibold text-slate-400 mt-0.5">
-                पेमेंट और हिसाब-किताब का विवरण जल्द यहाँ दिखेगा
-              </p>
+              <p className="text-xs font-semibold text-slate-400 mt-0.5">Payment settlement details will appear here soon</p>
             </div>
             <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-[11px] font-extrabold border border-slate-200">
               COMING SOON
