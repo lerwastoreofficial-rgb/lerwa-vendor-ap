@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { supabase } from "../lib/supabase";
 
 type Lang = "hi" | "en";
@@ -189,6 +189,24 @@ export default function VendorDashboard() {
   const [updatingPass, setUpdatingPass] = useState(false);
 
   const [showNotifMenu, setShowNotifMenu] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
+    if (typeof window !== "undefined") {
+      const saved = window.localStorage.getItem("lerwa_sound_enabled");
+      return saved === null ? true : saved === "true";
+    }
+    return true;
+  });
+  const hasInitializedOrdersRef = useRef(false);
+
+  const toggleSound = () => {
+    setSoundEnabled((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("lerwa_sound_enabled", String(next));
+      }
+      return next;
+    });
+  };
   const [activePopup, setActivePopup] = useState<{
     type: "add_product" | "total_products" | "deleted_products" | "orders";
     title: string;
@@ -299,6 +317,7 @@ export default function VendorDashboard() {
   const [orders, setOrders] = useState<any[]>([]);
 
   function playNewOrderAlert() {
+    if (!soundEnabled) return;
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
@@ -341,21 +360,24 @@ export default function VendorDashboard() {
   }, [vendor?.id]);
 
   useEffect(() => {
-    if (!orders) return;
+    if (!orders || orders.length === 0) return;
     const currentIds = orders.map((o: any) => String(o.id));
-    if (prevOrderIds === null) {
+    if (!hasInitializedOrdersRef.current) {
+      hasInitializedOrdersRef.current = true;
       setPrevOrderIds(currentIds);
       return;
     }
-    const newlyArrived = orders.filter((o: any) => !prevOrderIds.includes(String(o.id)));
-    if (newlyArrived.length > 0) {
-      const latest = newlyArrived[0];
+    const brandNewOrders = orders.filter(
+      (o: any) => !(prevOrderIds || []).includes(String(o.id)) && (!o.status || o.status === "Pending")
+    );
+    if (brandNewOrders.length > 0 && soundEnabled) {
+      const latest = brandNewOrders[0];
       setNewOrderToast(`New Order: ${latest.product_name || "Item"} (Qty: ${latest.quantity || 1})`);
       playNewOrderAlert();
       setTimeout(() => setNewOrderToast(null), 8000);
     }
     setPrevOrderIds(currentIds);
-  }, [orders]);
+  }, [orders, soundEnabled]);
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -978,17 +1000,33 @@ export default function VendorDashboard() {
               {showNotifMenu && (
                 <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 z-50 space-y-2">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span className="text-xs font-black text-slate-800 uppercase">Notifications</span>
+                    <span className="text-xs font-black text-slate-800 uppercase">{lang === "hi" ? "\u0938\u0942\u091a\u0928\u093e\u090f\u0902" : "Notifications"}</span>
                     <button
-                      onClick={() => playNewOrderAlert()}
-                      className="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200 cursor-pointer"
+                      type="button"
+                      onClick={toggleSound}
+                      title={soundEnabled ? "Sound ON" : "Sound OFF"}
+                      className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-extrabold cursor-pointer transition ${
+                        soundEnabled
+                          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                          : "bg-rose-50 text-rose-600 border-rose-200"
+                      }`}
                     >
-                      Test Sound
+                      {soundEnabled ? (
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 text-emerald-600">
+                          <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 001.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06zM18.584 5.106a.75.75 0 011.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 11-1.06-1.06 8.25 8.25 0 000-11.668.75.75 0 010-1.06z" />
+                          <path d="M15.932 7.757a.75.75 0 011.061 0 6 6 0 010 8.486.75.75 0 01-1.06-1.061 4.5 4.5 0 000-6.364.75.75 0 010-1.06z" />
+                        </svg>
+                      ) : (
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 text-rose-500">
+                          <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 001.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06zM17.78 9.22a.75.75 0 10-1.06 1.06L18.44 12l-1.72 1.72a.75.75 0 001.06 1.06l1.72-1.72 1.72 1.72a.75.75 0 101.06-1.06L20.56 12l1.72-1.72a.75.75 0 00-1.06-1.06l-1.72 1.72-1.72-1.72z" />
+                        </svg>
+                      )}
+                      <span>{soundEnabled ? "ON" : "OFF"}</span>
                     </button>
                   </div>
                   {orders.filter((o: any) => !o.status || o.status === "Pending").length === 0 ? (
                     <p className="text-xs text-slate-400 py-4 text-center font-semibold">
-                      {lang === "hi" ? "अभी कोई नया पेंडिंग ऑर्डर नहीं है" : "No new pending orders"}
+                      {lang === "hi" ? "\u0915\u094b\u0908 \u0928\u092f\u093e \u092a\u0947\u0902\u0921\u093f\u0902\u0917 \u0911\u0930\u094d\u0921\u0930 \u0928\u0939\u0940\u0902 \u0939\u0948" : "No new pending orders"}
                     </p>
                   ) : (
                     <div className="max-h-60 overflow-y-auto space-y-1.5">
