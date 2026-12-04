@@ -1309,6 +1309,244 @@ export default function VendorDashboard() {
               </div>
             </div>
             <div className="max-w-5xl mx-auto px-4 py-5 pb-24">
+              {/* COMPLETE ADD PRODUCT FORM */}
+        {showAddForm && (
+          <div className="bg-white rounded-2xl shadow-lg border-2 border-[#D4AF37] overflow-hidden">
+            <div className="bg-[#0B192C] px-4 py-3 text-[#D4AF37] font-bold text-sm">
+              {text.formHeader}
+            </div>
+
+            <form onSubmit={handleAddProduct} className="p-4 sm:p-6 space-y-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                    {text.nameLabel}
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={text.namePh}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                    {text.catLabel}
+                  </label>
+                  <select
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+                  >
+                    <option value="Saree">Saree (साड़ी - बिना साइज़)</option>
+                    <option value="Gamcha & Lungi">Gamcha & Lungi (गमछा / लुंगी - बिना साइज़)</option>
+                    <option value="Dhoti & Dupatta">Dhoti & Dupatta (धोती / दुपट्टा - बिना साइज़)</option>
+                    <option value="Home & Bedsheet">Home & Bedsheet (चादर / पर्दे - बिना साइज़)</option>
+                    <option value="Suit & Kurti">Suit & Kurti (सूट / कुर्ती)</option>
+                    <option value="Lehenga">Lehenga (लहंगा)</option>
+                    <option value="Men Shirt & T-Shirt">Men Shirt & T-Shirt (शर्ट / टी-शर्ट)</option>
+                    <option value="Men Jeans & Trouser">Men Jeans & Trouser (जींस / पैंट)</option>
+                    <option value="Kids Wear">Kids Wear (बच्चों के कपड़े)</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                      {text.mrpLabel}
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      value={mrp}
+                      onChange={(e) => setMrp(e.target.value)}
+                      placeholder={text.mrpPh}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                      {text.priceLabel}
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      value={price}
+                      onChange={(e) => setPrice(e.target.value)}
+                      placeholder={text.pricePh}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl border-2 border-amber-300 bg-amber-50/40 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-[#0B192C]">
+                      {text.variantSectionTitle}
+                    </h3>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      {isFreeSizeCategory ? text.variantHintFreeSize : text.variantHintSized}
+                    </p>
+                  </div>
+                  {draftVariants.length < 6 && (
+                    <button
+                      type="button"
+                      onClick={addDraftVariant}
+                      className="px-3 py-1.5 rounded-lg bg-[#0B192C] text-[#D4AF37] text-xs font-extrabold cursor-pointer"
+                    >
+                      {text.addVariantBtn}
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-3">
+                  {draftVariants.map((dv, idx) => (
+                    <div
+                      key={dv.id}
+                      className="p-3.5 rounded-xl bg-white border border-slate-300 shadow-2xs space-y-3"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-extrabold text-[#0B192C] bg-amber-100 px-2.5 py-0.5 rounded-full">
+                          Color Variant #{idx + 1} {idx === 0 ? "(Main)" : ""}
+                        </span>
+                        {draftVariants.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => removeDraftVariant(dv.id)}
+                            className="text-xs font-bold text-red-600 cursor-pointer"
+                          >
+                            ✕ Remove
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                            {lang === "hi" ? `?? ??? ?? ????? ????? (?????? 4 ?????) * (${dv.files.length}/4)` : `Photos for this Color (Max 4) * (${dv.files.length}/4)`}
+                          </label>
+                          <div className="space-y-2">
+                            {dv.previews.length > 0 && (
+                              <div className="flex flex-wrap gap-1.5">
+                                {dv.previews.map((prevUrl, pIdx) => (
+                                  <div key={pIdx} className="relative w-12 h-14 rounded-lg overflow-hidden border border-slate-300 bg-white">
+                                    <img src={prevUrl} alt="preview" className="w-full h-full object-cover" />
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const nf = dv.files.filter((_, x) => x !== pIdx);
+                                        const np = dv.previews.filter((_, x) => x !== pIdx);
+                                        updateDraftVariant(dv.id, { files: nf, previews: np });
+                                      }}
+                                      className="absolute top-0 right-0 bg-red-600 text-white text-[9px] w-4 h-4 flex items-center justify-center font-bold cursor-pointer"
+                                    >
+                                      ?
+                                    </button>
+                                    {pIdx === 0 && (
+                                      <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] text-amber-300 text-center font-bold">
+                                        Main
+                                      </span>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                            {dv.files.length < 4 && (
+                              <input
+                                type="file"
+                                accept="image/*"
+                                multiple
+                                required={dv.files.length === 0}
+                                onChange={(e) => {
+                                  const picked = Array.from(e.target.files || []);
+                                  if (picked.length === 0) return;
+                                  const combinedFiles = [...dv.files, ...picked].slice(0, 4);
+                                  const combinedPreviews = [
+                                    ...dv.previews,
+                                    ...picked.map((f) => URL.createObjectURL(f)),
+                                  ].slice(0, 4);
+                                  updateDraftVariant(dv.id, {
+                                    files: combinedFiles,
+                                    previews: combinedPreviews,
+                                  });
+                                  e.target.value = "";
+                                }}
+                                className="block w-full text-[11px] text-slate-700 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0B192C] file:text-[#D4AF37] cursor-pointer"
+                              />
+                            )}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                            {text.colorNameLabel}
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={dv.colorName}
+                            onChange={(e) =>
+                              updateDraftVariant(dv.id, { colorName: e.target.value })
+                            }
+                            placeholder={text.colorNamePh}
+                            className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
+                          />
+                        </div>
+
+                        {!isFreeSizeCategory ? (
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                              {text.sizesInputLabel}
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              value={dv.sizesStr}
+                              onChange={(e) =>
+                                updateDraftVariant(dv.id, { sizesStr: e.target.value })
+                              }
+                              placeholder={text.sizesInputPh}
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
+                            />
+                          </div>
+                        ) : (
+                          <div className="text-xs font-bold text-emerald-700 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200">
+                            ✓ Free Size (बिना साइज़ के सीधे रंग चुनकर ऑर्डर होगा)
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {liveDiscount > 0 && (
+                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-300 flex items-center justify-between">
+                  <span className="text-xs font-bold text-emerald-900">{text.discountLive}</span>
+                  <span className="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-extrabold">
+                    {liveDiscount}
+                    {text.offText}
+                  </span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 rounded-xl bg-[#0B192C] text-[#D4AF37] border border-[#D4AF37] font-extrabold text-sm shadow-md cursor-pointer"
+              >
+                {loading ? text.publishing : text.publishBtn}
+              </button>
+            </form>
+          </div>
+        )}
         {activeTab === "products" && activePopup?.type !== "add_product" && (
           <div className="space-y-3">
             <h2 className="text-base font-extrabold text-[#0B192C]">{text.addedListTitle}</h2>
