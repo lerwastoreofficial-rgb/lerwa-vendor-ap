@@ -779,16 +779,17 @@ export default function VendorDashboard() {
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 pb-10">
-      <header className="bg-[#0B192C] text-white border-b-2 border-[#D4AF37] sticky top-0 z-20 shadow-md">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      {/* TOP BRAND HEADER */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-4 py-3 shadow-sm">
+        <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <BrandLogo size="sm" />
             <div>
-              <h1 className="text-base sm:text-lg font-extrabold tracking-wide leading-tight">
-                LERWA <span className="text-[#D4AF37]">STORE</span>
+              <h1 className="text-base sm:text-lg font-black tracking-wider text-slate-900 leading-none">
+                LERWA <span className="text-amber-600">STORE</span>
               </h1>
-              <p className="text-xs text-[#D4AF37] font-semibold">
-                {vendor.shop_name} • {vendor.owner_name}
+              <p className="text-[10px] font-extrabold tracking-[0.2em] text-slate-500 uppercase mt-1">
+                VENDOR APP
               </p>
             </div>
           </div>
@@ -796,13 +797,13 @@ export default function VendorDashboard() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => selectLanguage(lang === "hi" ? "en" : "hi")}
-              className="px-3 py-1.5 rounded-lg bg-white/10 text-[#D4AF37] text-xs font-bold border border-[#D4AF37]/40 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 cursor-pointer"
             >
-              {lang === "hi" ? "English" : "हिंदी"}
+              {lang === "hi" ? "EN" : "हिंदी"}
             </button>
             <button
               onClick={handleLogout}
-              className="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-bold cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-extrabold cursor-pointer"
             >
               {text.logout}
             </button>
@@ -811,40 +812,183 @@ export default function VendorDashboard() {
       </header>
 
       <main className="max-w-5xl mx-auto px-4 py-5 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex gap-2">
+        {/* VENDOR IDENTITY BANNER */}
+        <div className="bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border border-amber-200/80 rounded-2xl px-4 py-3 flex items-center justify-between shadow-sm">
+          <div>
+            <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-700 block">
+              VENDOR
+            </span>
+            <p className="text-sm sm:text-base font-black text-slate-900">
+              {vendor.shop_name} <span className="text-amber-600">•</span> {vendor.owner_name}
+            </p>
+          </div>
+          <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold">
+            ● ACTIVE
+          </span>
+        </div>
+
+        {/* 1. PRODUCT SECTION (PASTEL CARDS) */}
+        <section className="space-y-2.5">
+          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
+            PRODUCT
+          </h2>
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
             <button
-              onClick={() => setActiveTab("orders")}
-              className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${
-                activeTab === "orders"
-                  ? "bg-[#0B192C] text-[#D4AF37] border border-[#D4AF37]"
-                  : "bg-white text-slate-700 border border-slate-300"
-              }`}
+              onClick={() => {
+                setActiveTab("products");
+                setShowAddForm(true);
+              }}
+              className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
             >
-              {text.tabOrders} ({orders.length})
+              <span className="text-lg font-black text-emerald-700 block leading-none">+</span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-emerald-950 block mt-2">
+                ADD PRODUCT
+              </span>
             </button>
+
             <button
-              onClick={() => setActiveTab("products")}
-              className={`px-4 py-2 rounded-lg text-sm font-bold cursor-pointer ${
-                activeTab === "products"
-                  ? "bg-[#0B192C] text-[#D4AF37] border border-[#D4AF37]"
-                  : "bg-white text-slate-700 border border-slate-300"
+              onClick={() => {
+                setActiveTab("products");
+                setShowAddForm(false);
+              }}
+              className={`p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100/80 border text-left transition shadow-sm cursor-pointer ${
+                activeTab === "products" && !showAddForm ? "border-sky-500 ring-2 ring-sky-200" : "border-sky-200"
               }`}
             >
-              {text.tabProducts} ({products.length})
+              <span className="text-lg sm:text-xl font-black text-sky-900 block leading-none">
+                {products.filter((p) => !p.is_deleted).length}
+              </span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-sky-950 block mt-2">
+                TOTAL PRODUCT
+              </span>
+            </button>
+
+            <button
+              onClick={() => {
+                setActiveTab("products");
+                setShowAddForm(false);
+              }}
+              className="p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100/80 border border-rose-200 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-lg sm:text-xl font-black text-rose-800 block leading-none">
+                {products.filter((p) => p.is_deleted).length}
+              </span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-rose-950 block mt-2">
+                DELETED PRODUCT
+              </span>
             </button>
           </div>
+        </section>
 
-          <button
-            onClick={() => {
-              setActiveTab("products");
-              setShowAddForm(!showAddForm);
-            }}
-            className="px-4 py-2.5 rounded-lg bg-[#0B192C] text-[#D4AF37] border border-[#D4AF37] text-sm font-extrabold shadow cursor-pointer"
-          >
-            {showAddForm ? text.closeFormBtn : text.addProductBtn}
-          </button>
-        </div>
+        {/* 2. ORDER SECTION (7 CATEGORY-WISE PASTEL BOXES) */}
+        <section className="space-y-2.5">
+          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
+            ORDER
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
+            <button
+              onClick={() => setActiveTab("orders")}
+              className="p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100/80 border border-amber-200 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-amber-800 block leading-none">
+                {orders.filter((o) => !o.status || o.status === "Pending").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-amber-950 block mt-2">
+                RECENT ORDER
+              </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("orders")}
+              className="p-3.5 rounded-2xl bg-blue-50 hover:bg-blue-100/80 border border-blue-200 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-blue-800 block leading-none">
+                {orders.filter((o) => o.status === "Packed").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-blue-950 block mt-2">
+                PACKED ORDER
+              </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("orders")}
+              className="p-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100/80 border border-purple-200 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-purple-800 block leading-none">
+                {orders.filter((o) => o.status === "Dispatched").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-purple-950 block mt-2">
+                DISPATCHED ORDER
+              </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("orders")}
+              className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-emerald-800 block leading-none">
+                {orders.filter((o) => o.status === "Delivered").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-emerald-950 block mt-2">
+                DELIVERED ORDER
+              </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("orders")}
+              className="p-3.5 rounded-2xl bg-red-50 hover:bg-red-100/80 border border-red-200 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-red-700 block leading-none">
+                {orders.filter((o) => o.status === "Cancelled").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-red-950 block mt-2">
+                CANCELLED ORDER
+              </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("orders")}
+              className="p-3.5 rounded-2xl bg-orange-50 hover:bg-orange-100/80 border border-orange-200 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-orange-800 block leading-none">
+                {orders.filter((o) => o.status === "Return").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-orange-950 block mt-2">
+                RETURN ORDER
+              </span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab("orders")}
+              className="p-3.5 rounded-2xl bg-yellow-50 hover:bg-yellow-100/80 border border-yellow-300 text-left transition shadow-sm cursor-pointer"
+            >
+              <span className="text-xl font-black text-yellow-800 block leading-none">
+                {orders.filter((o) => o.status === "Exchange").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-yellow-950 block mt-2">
+                EXCHANGE ORDER
+              </span>
+            </button>
+          </div>
+        </section>
+
+        {/* 3. PAYMENT SECTION (WHITE UNCLICKABLE CARD) */}
+        <section className="space-y-2.5">
+          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
+            PAYMENT
+          </h2>
+          <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-between select-none pointer-events-none">
+            <div>
+              <p className="text-sm font-black text-slate-800">VENDOR PAYOUT & SETTLEMENT</p>
+              <p className="text-xs font-semibold text-slate-400 mt-0.5">
+                पेमेंट और हिसाब-किताब का विवरण जल्द यहाँ दिखेगा
+              </p>
+            </div>
+            <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-[11px] font-extrabold border border-slate-200">
+              COMING SOON
+            </span>
+          </div>
+        </section>
 
         {/* ADD PRODUCT FORM */}
         {showAddForm && (
