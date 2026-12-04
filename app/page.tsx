@@ -918,7 +918,7 @@ export default function VendorDashboard() {
       {/* LIVE NEW ORDER POPUP BANNER */}
       {newOrderToast && (
         <div
-          onClick={() => { openCategoryPopup("orders", "RECENT ORDERS", "Pending"); setNewOrderToast(null); }}
+          onClick={() => { openCategoryPopup("orders", lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS", "Pending"); setNewOrderToast(null); }}
           className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-emerald-600 text-white px-4 py-3 rounded-2xl shadow-xl border border-emerald-400 flex items-center justify-between gap-3 cursor-pointer animate-bounce"
         >
           <div className="flex items-center gap-2.5">
@@ -952,7 +952,7 @@ export default function VendorDashboard() {
               onClick={() => selectLanguage(lang === "hi" ? "en" : "hi")}
               className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 cursor-pointer"
             >
-              {lang === "hi" ? "EN" : "Hindi"}
+              {lang === "hi" ? "English" : "हिंदी"}
             </button>
 
             {/* NOTIFICATION BELL */}
@@ -998,7 +998,7 @@ export default function VendorDashboard() {
                           <button
                             key={o.id}
                             onClick={() => {
-                              openCategoryPopup("orders", "RECENT ORDERS", "Pending"); setShowNotifMenu(false);
+                              openCategoryPopup("orders", lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS", "Pending"); setShowNotifMenu(false);
                             }}
                             className="w-full text-left p-2 rounded-xl bg-amber-50/70 hover:bg-amber-100 border border-amber-200/70 transition cursor-pointer"
                           >
@@ -1046,7 +1046,7 @@ export default function VendorDashboard() {
                     className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
                   >
                     <span>🔑</span>
-                    <span>{lang === "hi" ? "पासवर्ड बदलें (Change Password)" : "Change Password"}</span>
+                    <span>{lang === "hi" ? "पासवर्ड बदलें" : "Change Password"}</span>
                   </button>
 
                   <button
@@ -1057,7 +1057,7 @@ export default function VendorDashboard() {
                     className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
                   >
                     <span>❓</span>
-                    <span>{lang === "hi" ? "हेल्प और सपोर्ट (Help)" : "Help & Support"}</span>
+                    <span>{lang === "hi" ? "सहायता और सपोर्ट" : "Help & Support"}</span>
                   </button>
 
                   <div className="border-t border-slate-100 pt-1">
@@ -1085,7 +1085,7 @@ export default function VendorDashboard() {
           <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-slate-900">
-                {lang === "hi" ? "पासवर्ड बदलें (Change Password)" : "Change Password"}
+                {lang === "hi" ? "पासवर्ड बदलें" : "Change Password"}
               </h3>
               <button onClick={() => setShowChangePassModal(false)} className="text-slate-400 hover:text-slate-700 font-black text-base cursor-pointer">✕</button>
             </div>
@@ -1175,108 +1175,108 @@ export default function VendorDashboard() {
 
         {/* 1. PRODUCT SECTION */}
         <section className="space-y-2.5">
-          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">PRODUCT</h2>
+          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">{lang === "hi" ? "प्रोडक्ट" : "PRODUCT"}</h2>
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
             <button
               type="button"
-              onClick={() => openCategoryPopup("add_product", lang === "hi" ? "नया प्रोडक्ट जोड़ें (Add Product)" : "Add New Product")}
+              onClick={() => openCategoryPopup("add_product", lang === "hi" ? "नया प्रोडक्ट जोड़ें" : "Add New Product")}
               className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg font-black text-emerald-700 block leading-none">+</span>
-              <span className="text-[11px] sm:text-xs font-extrabold text-emerald-950 block mt-2">ADD PRODUCT</span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-emerald-950 block mt-2">{lang === "hi" ? "नया प्रोडक्ट जोड़ें" : "ADD PRODUCT"}</span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("total_products", lang === "hi" ? "कुल प्रोडक्ट्स (Total Products)" : "Total Products")}
+              onClick={() => openCategoryPopup("total_products", lang === "hi" ? "कुल प्रोडक्ट" : "Total Products")}
               className="p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 active:scale-95 border border-sky-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg sm:text-xl font-black text-sky-900 block leading-none">
                 {products.filter((p: any) => !p.is_deleted).length}
               </span>
-              <span className="text-[11px] sm:text-xs font-extrabold text-sky-950 block mt-2">TOTAL PRODUCT</span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-sky-950 block mt-2">{lang === "hi" ? "कुल प्रोडक्ट" : "TOTAL PRODUCT"}</span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("deleted_products", lang === "hi" ? "डिलीट किए गए प्रोडक्ट्स" : "Deleted Products")}
+              onClick={() => openCategoryPopup("deleted_products", lang === "hi" ? "डिलीट प्रोडक्ट" : "Deleted Products")}
               className="p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 active:scale-95 border border-rose-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg sm:text-xl font-black text-rose-800 block leading-none">
                 {products.filter((p: any) => p.is_deleted).length}
               </span>
-              <span className="text-[11px] sm:text-xs font-extrabold text-rose-950 block mt-2">DELETED PRODUCT</span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-rose-950 block mt-2">{lang === "hi" ? "डिलीट प्रोडक्ट" : "DELETED PRODUCT"}</span>
             </button>
           </div>
         </section>
 
         {/* 2. ORDER SECTION */}
         <section className="space-y-2.5">
-          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">ORDER</h2>
+          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">{lang === "hi" ? "ऑर्डर" : "ORDER"}</h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", "RECENT ORDERS", "Pending")}
+              onClick={() => openCategoryPopup("orders", lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS", "Pending")}
               className="p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-xl font-black text-amber-800 block leading-none">{orders.filter((o: any) => !o.status || o.status === "Pending").length}</span>
-              <span className="text-[11px] font-extrabold text-amber-950 block mt-2">RECENT ORDER</span>
+              <span className="text-[11px] font-extrabold text-amber-950 block mt-2">{lang === "hi" ? "नया ऑर्डर" : "RECENT ORDER"}</span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", "PACKED ORDERS", "Packed")}
+              onClick={() => openCategoryPopup("orders", lang === "hi" ? "पैक किया ऑर्डर" : "PACKED ORDERS", "Packed")}
               className="p-3.5 rounded-2xl bg-blue-50 hover:bg-blue-100 active:scale-95 border border-blue-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-xl font-black text-blue-800 block leading-none">{orders.filter((o: any) => o.status === "Packed").length}</span>
-              <span className="text-[11px] font-extrabold text-blue-950 block mt-2">PACKED ORDER</span>
+              <span className="text-[11px] font-extrabold text-blue-950 block mt-2">{lang === "hi" ? "पैक किया ऑर्डर" : "PACKED ORDER"}</span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", "DISPATCHED ORDERS", "Dispatched")}
+              onClick={() => openCategoryPopup("orders", lang === "hi" ? "भेजा गया ऑर्डर" : "DISPATCHED ORDERS", "Dispatched")}
               className="p-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100 active:scale-95 border border-purple-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-xl font-black text-purple-800 block leading-none">{orders.filter((o: any) => o.status === "Dispatched").length}</span>
-              <span className="text-[11px] font-extrabold text-purple-950 block mt-2">DISPATCHED ORDER</span>
+              <span className="text-[11px] font-extrabold text-purple-950 block mt-2">{lang === "hi" ? "भेजा गया ऑर्डर" : "DISPATCHED ORDER"}</span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", "DELIVERED ORDERS", "Delivered")}
+              onClick={() => openCategoryPopup("orders", lang === "hi" ? "डिलीवर ऑर्डर" : "DELIVERED ORDERS", "Delivered")}
               className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-xl font-black text-emerald-800 block leading-none">{orders.filter((o: any) => o.status === "Delivered").length}</span>
-              <span className="text-[11px] font-extrabold text-emerald-950 block mt-2">DELIVERED ORDER</span>
+              <span className="text-[11px] font-extrabold text-emerald-950 block mt-2">{lang === "hi" ? "डिलीवर ऑर्डर" : "DELIVERED ORDER"}</span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", "CANCELLED ORDERS", "Cancelled")}
+              onClick={() => openCategoryPopup("orders", lang === "hi" ? "रद्द ऑर्डर" : "CANCELLED ORDERS", "Cancelled")}
               className="p-3.5 rounded-2xl bg-red-50 hover:bg-red-100 active:scale-95 border border-red-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-xl font-black text-red-700 block leading-none">{orders.filter((o: any) => o.status === "Cancelled").length}</span>
-              <span className="text-[11px] font-extrabold text-red-950 block mt-2">CANCELLED ORDER</span>
+              <span className="text-[11px] font-extrabold text-red-950 block mt-2">{lang === "hi" ? "रद्द ऑर्डर" : "CANCELLED ORDER"}</span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", "RETURN ORDERS", "Return")}
+              onClick={() => openCategoryPopup("orders", lang === "hi" ? "वापसी ऑर्डर" : "RETURN ORDERS", "Return")}
               className="p-3.5 rounded-2xl bg-orange-50 hover:bg-orange-100 active:scale-95 border border-orange-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-xl font-black text-orange-800 block leading-none">{orders.filter((o: any) => o.status === "Return").length}</span>
-              <span className="text-[11px] font-extrabold text-orange-950 block mt-2">RETURN ORDER</span>
+              <span className="text-[11px] font-extrabold text-orange-950 block mt-2">{lang === "hi" ? "वापसी ऑर्डर" : "RETURN ORDER"}</span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", "EXCHANGE ORDERS", "Exchange")}
+              onClick={() => openCategoryPopup("orders", lang === "hi" ? "एक्सचेंज ऑर्डर" : "EXCHANGE ORDERS", "Exchange")}
               className="p-3.5 rounded-2xl bg-yellow-50 hover:bg-yellow-100 active:scale-95 border border-yellow-300 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-xl font-black text-yellow-800 block leading-none">{orders.filter((o: any) => o.status === "Exchange").length}</span>
-              <span className="text-[11px] font-extrabold text-yellow-950 block mt-2">EXCHANGE ORDER</span>
+              <span className="text-[11px] font-extrabold text-yellow-950 block mt-2">{lang === "hi" ? "एक्सचेंज ऑर्डर" : "EXCHANGE ORDER"}</span>
             </button>
           </div>
         </section>
 
         {/* 3. PAYMENT SECTION (UNCLICKABLE) */}
         <section className="space-y-2.5">
-          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">PAYMENT</h2>
+          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">{lang === "hi" ? "पेमेंट (भुगतान)" : "PAYMENT"}</h2>
           <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-between select-none pointer-events-none">
             <div>
-              <p className="text-sm font-black text-slate-800">VENDOR PAYOUT & SETTLEMENT</p>
+              <p className="text-sm font-black text-slate-800">{lang === "hi" ? "वेंडर भुगतान और सेटलमेंट" : "VENDOR PAYOUT & SETTLEMENT"}</p>
               <p className="text-xs font-semibold text-slate-400 mt-0.5">Payment settlement details will appear here soon</p>
             </div>
             <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-[11px] font-extrabold border border-slate-200">
