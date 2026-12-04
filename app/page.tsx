@@ -1557,7 +1557,7 @@ export default function VendorDashboard() {
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-4">
-                {products.map((p) => {
+                {products.filter((p: any) => activePopup?.type === "deleted_products" ? Boolean(p.is_deleted) : !p.is_deleted).map((p) => {
                   const disc = calculateDiscountPercent(p.mrp, p.price);
                   const variants: ColorVariant[] = Array.isArray(p.variants) ? p.variants : [];
                   const isFree = FREE_SIZE_CATEGORIES.includes(p.category);
