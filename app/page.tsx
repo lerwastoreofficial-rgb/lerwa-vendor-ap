@@ -189,6 +189,43 @@ export default function VendorDashboard() {
   const [updatingPass, setUpdatingPass] = useState(false);
 
   const [showNotifMenu, setShowNotifMenu] = useState(false);
+  const [activePopup, setActivePopup] = useState<{
+    type: "add_product" | "total_products" | "deleted_products" | "orders";
+    title: string;
+    orderStatus?: string;
+  } | null>(null);
+
+  function openCategoryPopup(
+    type: "add_product" | "total_products" | "deleted_products" | "orders",
+    title: string,
+    orderStatus?: string
+  ) {
+    if (type === "add_product") {
+      setActiveTab("products");
+      setShowAddForm(true);
+    } else if (type === "total_products" || type === "deleted_products") {
+      setActiveTab("products");
+      setShowAddForm(false);
+    } else {
+      setActiveTab("orders");
+      setShowAddForm(false);
+    }
+    setActivePopup({ type, title, orderStatus });
+    if (typeof window !== "undefined") {
+      window.history.pushState({ lerwaPopup: true }, "");
+    }
+  }
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (activePopup) {
+        setActivePopup(null);
+        setShowAddForm(false);
+      }
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [activePopup]);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [showChangePassModal, setShowChangePassModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
@@ -881,7 +918,7 @@ export default function VendorDashboard() {
       {/* LIVE NEW ORDER POPUP BANNER */}
       {newOrderToast && (
         <div
-          onClick={() => { setActiveTab("orders"); setNewOrderToast(null); }}
+          onClick={() => { openCategoryPopup("orders", "RECENT ORDERS", "Pending"); setNewOrderToast(null); }}
           className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-emerald-600 text-white px-4 py-3 rounded-2xl shadow-xl border border-emerald-400 flex items-center justify-between gap-3 cursor-pointer animate-bounce"
         >
           <div className="flex items-center gap-2.5">
@@ -961,8 +998,7 @@ export default function VendorDashboard() {
                           <button
                             key={o.id}
                             onClick={() => {
-                              setActiveTab("orders");
-                              setShowNotifMenu(false);
+                              openCategoryPopup("orders", "RECENT ORDERS", "Pending"); setShowNotifMenu(false);
                             }}
                             className="w-full text-left p-2 rounded-xl bg-amber-50/70 hover:bg-amber-100 border border-amber-200/70 transition cursor-pointer"
                           >
@@ -1142,7 +1178,7 @@ export default function VendorDashboard() {
           <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">PRODUCT</h2>
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
             <button
-              onClick={() => { setActiveTab("products"); setShowAddForm(true); }}
+              onClick={() => openCategoryPopup("add_product", lang === "hi" ? "नया प्रोडक्ट जोड़ें (Add Product)" : "Add New Product")}
               className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100/80 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg font-black text-emerald-700 block leading-none">+</span>
@@ -1458,6 +1494,28 @@ export default function VendorDashboard() {
         )}
 
         {/* ADDED PRODUCTS LIST */}
+        {/* FULL-SCREEN CATEGORY POPUP PAGE */}
+        {activePopup && (
+          <div className="fixed inset-0 z-40 bg-slate-50 overflow-y-auto">
+            <div className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 py-3 shadow-xs">
+              <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
+                <button
+                  onClick={() => {
+                    setActivePopup(null);
+                    setShowAddForm(false);
+                  }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-amber-300 text-xs font-extrabold cursor-pointer shadow-xs"
+                >
+                  <span>←</span>
+                  <span>{lang === "hi" ? "वापस डैशबोर्ड" : "Back"}</span>
+                </button>
+                <h2 className="text-xs sm:text-sm font-black tracking-wide text-slate-900 uppercase truncate">
+                  {activePopup.title}
+                </h2>
+                <div className="w-12" />
+              </div>
+            </div>
+            <div className="max-w-5xl mx-auto px-4 py-5 pb-24">
         {activeTab === "products" && (
           <div className="space-y-3">
             <h2 className="text-base font-extrabold text-[#0B192C]">{text.addedListTitle}</h2>
@@ -1656,7 +1714,7 @@ export default function VendorDashboard() {
               </div>
             ) : (
               <div className="space-y-3">
-                {orders.map((order) => {
+                {orders.filter((o: any) => !activePopup?.orderStatus ? true : activePopup.orderStatus === "Pending" ? (!o.status || o.status === "Pending") : o.status === activePopup.orderStatus).map((order) => {
                   const meta = getOrderMeta(order);
                   const shortId = `LS-${String(order.id).slice(0, 6).toUpperCase()}`;
 
@@ -1717,6 +1775,9 @@ export default function VendorDashboard() {
                 })}
               </div>
             )}
+          </div>
+        )}
+            </div>
           </div>
         )}
       </main>
