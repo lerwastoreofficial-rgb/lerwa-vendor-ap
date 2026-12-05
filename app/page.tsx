@@ -521,6 +521,20 @@ export default function VendorDashboard() {
   }
 
   // Printable Meesho/Flipkart-Style Shipping Label & Invoice Function
+  function getSecureDeliveryQrUrl(orderObj: any) {
+    const rawId = String(orderObj?.id || "");
+    const shortCode = rawId.slice(0, 8).toUpperCase();
+    let hash = 0;
+    const secretSeed = "LERWA_SECURE_2027_" + rawId;
+    for (let i = 0; i < secretSeed.length; i++) {
+      hash = ((hash << 5) - hash) + secretSeed.charCodeAt(i);
+      hash |= 0;
+    }
+    const sig = Math.abs(hash).toString(36).toUpperCase();
+    const payload = LERWA-DELIVERY-V1|||;
+    return https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=;
+  }
+
   function handlePrintShippingLabel(order: any) {
     const meta = getOrderMeta(order);
     const shortOrderId = `LS-${String(order.id).slice(0, 8).toUpperCase()}`;
@@ -616,7 +630,7 @@ export default function VendorDashboard() {
           </div>
         </div>
         <script>
-          window.onload = function() { window.print(); };
+          window.onload = function() { setTimeout(function() { window.print(); }, 450); };
         </script>
       </body>
       </html>
