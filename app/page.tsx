@@ -773,6 +773,7 @@ export default function VendorDashboard() {
     if (!error && vendor?.id) fetchVendorData(vendor.id);
   }
 
+  async function updateVariantQty(product: any, variantId: string, delta: number) { const variants: ColorVariant[] = Array.isArray(product.variants) ? product.variants : []; const updated = variants.map((v: any) => { if (v.id !== variantId) return v; const cur = typeof v.stock === "number" ? v.stock : (v.in_stock ? 1 : 0); const next = Math.max(0, cur + delta); const newSizes = Array.isArray(v.sizes) ? v.sizes.map((s: any, idx: number) => idx === 0 ? { ...s, stock: next, in_stock: next > 0 } : { ...s, in_stock: next > 0 }) : []; return { ...v, stock: next, in_stock: next > 0, sizes: newSizes }; }); const anyInStock = updated.some((v: any) => v.in_stock); const totalStock = updated.reduce((sum: number, v: any) => sum + (typeof v.stock === "number" ? v.stock : (v.in_stock ? 1 : 0)), 0); const { error } = await supabase.from("products").update({ variants: updated, in_stock: anyInStock, stock: totalStock }).eq("id", product.id); if (!error) { setProducts((prev: any[]) => prev.map((item) => item.id === product.id ? { ...item, variants: updated, in_stock: anyInStock, stock: totalStock } : item)); } }
   async function toggleVariantColorStock(product: any, variantId: string) {
     const variants: ColorVariant[] = Array.isArray(product.variants) ? product.variants : [];
     const updated = variants.map((v) =>
@@ -1568,6 +1569,7 @@ export default function VendorDashboard() {
                             placeholder={text.colorNamePh}
                             className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
                           />
+                        <div className="mt-2"><label className="block text-[11px] font-bold text-slate-700 mb-1">{lang === "hi" ? "स्टॉक पीस (Stock Quantity) *" : "Stock Quantity (Pieces) *"}</label><input type="number" min="0" value={(dv as any).stockQty ?? "1"} onChange={(e) => updateDraftVariant(dv.id, { stockQty: e.target.value } as any)} placeholder="जैसे: 5" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold" /></div>
                         </div>
 
                         {!isFreeSizeCategory ? (
@@ -1766,7 +1768,7 @@ export default function VendorDashboard() {
                                           : "bg-red-600 text-white"
                                       }`}
                                     >
-                                      {v.in_stock ? "In Stock" : "Out of Stock"}
+                                      <span className="inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}><span onClick={() => updateVariantQty(p, v.id, -1)} className="px-1.5 bg-black/25 rounded font-black">-</span><span>{v.in_stock ? `In Stock (${typeof v.stock === "number" ? v.stock : 1})` : "Out of Stock (0)"}</span><span onClick={() => updateVariantQty(p, v.id, 1)} className="px-1.5 bg-black/25 rounded font-black">+</span></span>
                                     </button>
                                   </div>
 
@@ -2079,6 +2081,7 @@ export default function VendorDashboard() {
     </div>
   );
 }
+
 
 
 
