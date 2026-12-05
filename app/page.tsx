@@ -815,7 +815,7 @@ export default function VendorDashboard() {
 
  async function deleteProduct(productId: string) {
     if (!confirm(T[lang || "hi"].confirmDelete)) return;
-    const { error } = await supabase.from("products").update({ is_deleted: true }).eq("id", productId);
+    const { error } = await supabase.from("products").update({ is_deleted: true }).eq("id", productId); if (!error) { setProducts((prev: any[]) => prev.map((item) => item.id === productId ? { ...item, is_deleted: true } : item)); }
     if (error) {
       alert("Delete error: " + error.message);
     } else if (vendor?.id) {
@@ -2075,6 +2075,7 @@ export default function VendorDashboard() {
     </div>
   );
 }
+
 
 
 
