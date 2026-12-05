@@ -7,6 +7,7 @@ type Lang = "hi" | "en";
 interface SizeStockItem {
   size: string;
   in_stock: boolean;
+  stock?: number;
 }
 
 interface ColorVariant {
@@ -15,6 +16,7 @@ interface ColorVariant {
   image_url: string;
   images?: string[];
   in_stock: boolean;
+  stock?: number;
   sizes: SizeStockItem[];
 }
 
@@ -401,7 +403,7 @@ export default function VendorDashboard() {
   const [mrp, setMrp] = useState("");
   const [price, setPrice] = useState("");
   const [draftVariants, setDraftVariants] = useState<DraftVariant[]>([
-    { id: "v1", colorName: "", sizesStr: "S, M, L, XL", files: [], previews: [] },
+    { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", files: [], previews: [] },
   ]);
 
   // Inline Edit Price states
@@ -625,7 +627,7 @@ export default function VendorDashboard() {
       ...draftVariants,
       {
         id: `v_${Date.now()}`,
-        colorName: "",
+        colorName: "", stockQty: "1",
         sizesStr: "S, M, L, XL",
         files: [],
         previews: [],
@@ -714,7 +716,7 @@ export default function VendorDashboard() {
         const list = rawSizes.length > 0 ? rawSizes : ["Free Size"];
         sizeItems = list.map((sz) => {
           allSizesSet.add(sz);
-          return { size: sz, in_stock: true };
+          const qty = Math.max(0, Number((dv as any).stockQty ?? 1) || 0); return { size: sz, in_stock: qty > 0, stock: qty };
         });
       }
 
@@ -736,7 +738,7 @@ export default function VendorDashboard() {
         category,
         color: allColorNames.join(", "),
         sizes: Array.from(allSizesSet).join(", "),
-        mrp: Number(mrp),
+        mrp: Number(mrp),`r`n        stock: finalVariants.reduce((sum: number, v: any) => sum + (v.stock ?? 0), 0),
         price: Number(price),
         image_url: allImageUrls[0],
         images: allImageUrls,
@@ -754,7 +756,7 @@ export default function VendorDashboard() {
       setMrp("");
       setPrice("");
       setDraftVariants([
-        { id: "v1", colorName: "", sizesStr: "S, M, L, XL", files: [], previews: [] },
+        { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", files: [], previews: [] },
       ]);
       setShowAddForm(false);
       fetchVendorData(vendor.id);
@@ -2075,6 +2077,7 @@ export default function VendorDashboard() {
     </div>
   );
 }
+
 
 
 
