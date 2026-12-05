@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "../lib/supabase";
 
@@ -1416,6 +1416,9 @@ export default function VendorDashboard() {
                     <option value="Men Shirt & T-Shirt">Men Shirt & T-Shirt (शर्ट / टी-शर्ट)</option>
                     <option value="Men Jeans & Trouser">Men Jeans & Trouser (जींस / पैंट)</option>
                     <option value="Kids Wear">Kids Wear (बच्चों के कपड़े)</option>
+                <option value="Girls Jeans & Trouser">Girls Jeans & Trouser (लड़कियों के जींस / पैंट)</option>
+                <option value="Men Undergarments">Men Undergarments (मेन्स अंडरगारमेंट्स / बनियान)</option>
+                <option value="Women Undergarments">Women Undergarments (वूमेंस अंडरगारमेंट्स / ब्रा-पैंटी)</option>
                   </select>
                 </div>
 
