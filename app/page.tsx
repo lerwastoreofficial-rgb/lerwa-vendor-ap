@@ -169,6 +169,7 @@ function BrandLogo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
 }
 
 interface DraftVariant {
+  stockQty?: string;
   id: string;
   colorName: string;
   sizesStr: string;
@@ -2078,6 +2079,7 @@ export default function VendorDashboard() {
     </div>
   );
 }
+
 
 
 
