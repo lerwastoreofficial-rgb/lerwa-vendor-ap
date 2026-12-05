@@ -822,7 +822,7 @@ export default function VendorDashboard() {
 
  async function deleteProduct(productId: string) {
     if (!confirm(T[lang || "hi"].confirmDelete)) return;
-    const { error } = await supabase.from("products").update({ is_deleted: true }).eq("id", productId); if (!error) { setProducts((prev: any[]) => prev.map((item) => item.id === productId ? { ...item, is_deleted: true } : item)); showStylishSuccess(lang === "hi" ? "प्रोडक्ट सफलतापूर्वक डिलीट हो गया!" : "Product Moved to Deleted List!"); }
+    const { error } = await supabase.from("products").update({ is_deleted: true }).eq("id", productId); if (!error) { setProducts((prev: any[]) => prev.map((item) => item.id === productId ? { ...item, is_deleted: true } : item)); showStylishSuccess(lang === "hi" ? "प्रोडक्ट सफलतापूर्वक डिलीट हो गया!" : "Product Moved to Deleted List!"); showStylishSuccess(lang === "hi" ? "प्रोडक्ट सफलतापूर्वक डिलीट हो गया!" : "Product Moved to Deleted List!"); }
     if (error) {
       alert("Delete error: " + error.message);
     } else if (vendor?.id) {
@@ -2084,6 +2084,7 @@ export default function VendorDashboard() {
     </div>
   );
 }
+
 
 
 
