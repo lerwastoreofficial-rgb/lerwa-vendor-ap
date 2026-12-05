@@ -624,7 +624,7 @@ export default function VendorDashboard() {
             </table>
           </div>
 
-          <div class="footer">
+          <div style="margin-top:10px; padding-top:8px; border-top:1.5px dashed #444; text-align:center;"><img src="${getSecureDeliveryQrUrl(order)}" alt="Lerwa Delivery QR" style="width:105px; height:105px; border:1.5px solid #000; padding:3px; background:#fff;" /><div style="font-size:9px; font-weight:900; letter-spacing:0.6px; margin-top:3px;">LERWA DELIVERY APP ONLY • SCAN TO VERIFY</div></div><div class="footer">
             Thank you for shopping with Lerwa Store!<br/>
             48-Hour Return/Exchange Policy Applicable.
           </div>
@@ -2061,7 +2061,7 @@ export default function VendorDashboard() {
                             </td>
                           </tr>
                         </tbody>
-                      </table>
+                      </table>                      <div className="mt-3 pt-2.5 border-t border-dashed border-slate-400 flex items-center justify-between gap-3 bg-slate-50 p-2 rounded-lg"><div className="text-left"><div className="text-[10px] font-black uppercase tracking-wider text-slate-900">Lerwa Delivery Secure QR</div><div className="text-[9px] text-slate-600 mt-0.5">Unique Order Verification Code (Only scans inside Lerwa Delivery App)</div></div><img src={getSecureDeliveryQrUrl(selectedOrder)} alt="Secure QR" className="w-16 h-16 border border-slate-900 rounded bg-white p-0.5 flex-shrink-0" /></div>
                     </div>
                   )}
                 </div>
