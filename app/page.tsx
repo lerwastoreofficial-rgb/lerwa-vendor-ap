@@ -1496,7 +1496,7 @@ export default function VendorDashboard() {
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
                         <div>
                           <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                            {lang === "hi" ? `?? ??? ?? ????? ????? (?????? 4 ?????) * (${dv.files.length}/4)` : `Photos for this Color (Max 4) * (${dv.files.length}/4)`}
+                            {lang === "hi" ? `इस रंग की फ़ोटो चुनें (अधिकतम 4 फ़ोटो) * (${dv.files.length}/4)` : `Photos for this Color (Max 4) * (${dv.files.length}/4)`}
                           </label>
                           <div className="space-y-2">
                             {dv.previews.length > 0 && (
@@ -2075,6 +2075,7 @@ export default function VendorDashboard() {
     </div>
   );
 }
+
 
 
 
