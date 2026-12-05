@@ -253,6 +253,7 @@ export default function VendorDashboard() {
     return () => window.removeEventListener("popstate", onPopState);
   }, [activePopup]);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  useEffect(() => { if (!showNotifMenu && !showProfileMenu) return; const closeMenus = () => { setShowNotifMenu(false); setShowProfileMenu(false); }; document.addEventListener("click", closeMenus); return () => document.removeEventListener("click", closeMenus); }, [showNotifMenu, showProfileMenu]);
   const [showChangePassModal, setShowChangePassModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [profileNewPass, setProfileNewPass] = useState("");
@@ -985,12 +986,11 @@ export default function VendorDashboard() {
               {lang === "hi" ? "English" : "हिंदी"}
             </button>
 
-            {(showNotifMenu || showProfileMenu) && (<div className="fixed inset-0 z-30" onClick={() => { setShowNotifMenu(false); setShowProfileMenu(false); }} />)}
+            {(showNotifMenu || showProfileMenu) && (<div className="fixed inset-0 z-30" onClick={(e) => { e.stopPropagation(); setShowNotifMenu(false); setShowProfileMenu(false); }} />)}
                 {/* NOTIFICATION BELL */}
             <div className="relative">
               <button
-                onClick={() => {
-                  setShowNotifMenu(!showNotifMenu);
+                onClick={(e) => { e.stopPropagation(); setShowNotifMenu(!showNotifMenu);
                   setShowProfileMenu(false);
                 }}
                 aria-label="Notifications"
@@ -1066,8 +1066,7 @@ export default function VendorDashboard() {
             {/* PROFILE BUTTON & MENU */}
             <div className="relative">
               <button
-                onClick={() => {
-                  setShowProfileMenu(!showProfileMenu);
+                onClick={(e) => { e.stopPropagation(); setShowProfileMenu(!showProfileMenu);
                   setShowNotifMenu(false);
                 }}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-extrabold cursor-pointer shadow-sm"
@@ -1106,8 +1105,7 @@ export default function VendorDashboard() {
                   </div>
 
                   <button
-                    onClick={() => {
-                      setShowProfileMenu(false);
+                    onClick={(e) => { e.stopPropagation(); setShowProfileMenu(false);
                       setShowChangePassModal(true);
                     }}
                     className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
@@ -1117,8 +1115,7 @@ export default function VendorDashboard() {
                   </button>
 
                   <button
-                    onClick={() => {
-                      setShowProfileMenu(false);
+                    onClick={(e) => { e.stopPropagation(); setShowProfileMenu(false);
                       setShowHelpModal(true);
                     }}
                     className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
@@ -1129,8 +1126,7 @@ export default function VendorDashboard() {
 
                   <div className="border-t border-slate-100 pt-1">
                     <button
-                      onClick={() => {
-                        setShowProfileMenu(false);
+                      onClick={(e) => { e.stopPropagation(); setShowProfileMenu(false);
                         handleLogout();
                       }}
                       className="w-full text-left px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-extrabold text-rose-700 flex items-center gap-2 cursor-pointer"
@@ -2079,4 +2075,5 @@ export default function VendorDashboard() {
     </div>
   );
 }
+
 
