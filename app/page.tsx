@@ -531,8 +531,8 @@ export default function VendorDashboard() {
       hash |= 0;
     }
     const sig = Math.abs(hash).toString(36).toUpperCase();
-    const payload = LERWA-DELIVERY-V1|||;
-    return https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=;
+    const payload = "LERWA-DELIVERY-V1|" + rawId + "|" + shortCode + "|" + sig;
+    return "https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=" + encodeURIComponent(payload);
   }
 
   function handlePrintShippingLabel(order: any) {
