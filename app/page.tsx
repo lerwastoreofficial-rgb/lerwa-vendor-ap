@@ -738,7 +738,8 @@ export default function VendorDashboard() {
         category,
         color: allColorNames.join(", "),
         sizes: Array.from(allSizesSet).join(", "),
-        mrp: Number(mrp),`r`n        stock: finalVariants.reduce((sum: number, v: any) => sum + (v.stock ?? 0), 0),
+        mrp: Number(mrp),
+        stock: finalVariants.reduce((sum: number, v: any) => sum + (v.stock ?? 0), 0),
         price: Number(price),
         image_url: allImageUrls[0],
         images: allImageUrls,
@@ -2077,6 +2078,7 @@ export default function VendorDashboard() {
     </div>
   );
 }
+
 
 
 
