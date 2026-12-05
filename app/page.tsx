@@ -985,7 +985,8 @@ export default function VendorDashboard() {
               {lang === "hi" ? "English" : "हिंदी"}
             </button>
 
-            {/* NOTIFICATION BELL */}
+            {(showNotifMenu || showProfileMenu) && (<div className="fixed inset-0 z-30" onClick={() => { setShowNotifMenu(false); setShowProfileMenu(false); }} />)}
+                {/* NOTIFICATION BELL */}
             <div className="relative">
               <button
                 onClick={() => {
@@ -2078,3 +2079,4 @@ export default function VendorDashboard() {
     </div>
   );
 }
+
