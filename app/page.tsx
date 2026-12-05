@@ -263,6 +263,8 @@ export default function VendorDashboard() {
   const [profileConfirmPass, setProfileConfirmPass] = useState("");
   const [savingProfilePass, setSavingProfilePass] = useState(false);
   const [newOrderToast, setNewOrderToast] = useState<string | null>(null);
+  const [stylishSuccessMsg, setStylishSuccessMsg] = useState<string | null>(null);
+  const showStylishSuccess = (msg: string) => { setStylishSuccessMsg(msg); setTimeout(() => setStylishSuccessMsg((prev) => (prev === msg ? null : prev)), 3500); };
   const [prevOrderIds, setPrevOrderIds] = useState<string[] | null>(null);
 
   async function handleProfilePasswordUpdate(e: React.FormEvent) {
@@ -284,7 +286,7 @@ export default function VendorDashboard() {
     if (error) {
       alert(lang === "hi" ? "पासवर्ड अपडेट नहीं हो पाया" : "Failed to update password");
     } else {
-      alert(lang === "hi" ? "पासवर्ड सफलतापूर्वक बदल गया!" : "Password changed successfully!");
+      showStylishSuccess(lang === "hi" ? "पासवर्ड सफलतापूर्वक बदल गया!" : "Password changed successfully!");
       setProfileNewPass("");
       setProfileConfirmPass("");
       setShowChangePassModal(false);
@@ -320,7 +322,7 @@ export default function VendorDashboard() {
     if (typeof localStorage !== "undefined") {
       localStorage.setItem("lerwa_vendor", JSON.stringify(updatedVendor));
     }
-    alert("Aapka naya password safaltapurvak set ho gaya hai! Ab aap login kar sakte hain.");
+    showStylishSuccess("आपका नया पासवर्ड सफलतापूर्वक सेट हो गया है!");
     window.location.reload();
   }
 
@@ -753,7 +755,7 @@ export default function VendorDashboard() {
     if (insertError) {
       alert("Error: " + insertError.message);
     } else {
-      alert(text.alertSuccess);
+      showStylishSuccess(text.alertSuccess);
       setName("");
       setMrp("");
       setPrice("");
@@ -820,7 +822,7 @@ export default function VendorDashboard() {
 
  async function deleteProduct(productId: string) {
     if (!confirm(T[lang || "hi"].confirmDelete)) return;
-    const { error } = await supabase.from("products").update({ is_deleted: true }).eq("id", productId); if (!error) { setProducts((prev: any[]) => prev.map((item) => item.id === productId ? { ...item, is_deleted: true } : item)); }
+    const { error } = await supabase.from("products").update({ is_deleted: true }).eq("id", productId); if (!error) { setProducts((prev: any[]) => prev.map((item) => item.id === productId ? { ...item, is_deleted: true } : item)); showStylishSuccess(lang === "hi" ? "प्रोडक्ट सफलतापूर्वक डिलीट हो गया!" : "Product Moved to Deleted List!"); }
     if (error) {
       alert("Delete error: " + error.message);
     } else if (vendor?.id) {
@@ -952,6 +954,7 @@ export default function VendorDashboard() {
     <div className="min-h-screen bg-slate-100 text-slate-900 pb-10">
       {/* TOP BRAND HEADER */}
       {/* LIVE NEW ORDER POPUP BANNER */}
+      {stylishSuccessMsg && (<div onClick={() => setStylishSuccessMsg(null)} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn"><div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-3xl bg-gradient-to-br from-[#064e3b] via-[#065f46] to-[#022c22] border-2 border-[#D4AF37] shadow-2xl p-6 text-center text-white transform scale-100"><div className="mx-auto mb-3 w-16 h-16 rounded-full bg-[#D4AF37]/20 border-2 border-[#D4AF37] flex items-center justify-center text-3xl shadow-inner">✅</div><p className="text-[11px] uppercase tracking-[0.25em] text-[#FDE68A] font-extrabold mb-1">LERWA STORE • SUCCESS</p><h3 className="text-xl sm:text-2xl font-black leading-snug tracking-wide text-white drop-shadow mb-5">{stylishSuccessMsg}</h3><button type="button" onClick={() => setStylishSuccessMsg(null)} className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F59E0B] text-slate-950 font-black text-base tracking-wide shadow-lg active:scale-95 cursor-pointer">{lang === "hi" ? "शानदार! ठीक है" : "Awesome! Got It"}</button></div></div>)}
       {newOrderToast && (
         <div
           onClick={() => { openCategoryPopup("orders", lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS", "Pending"); setNewOrderToast(null); }}
@@ -2081,6 +2084,7 @@ export default function VendorDashboard() {
     </div>
   );
 }
+
 
 
 
