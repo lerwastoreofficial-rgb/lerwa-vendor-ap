@@ -760,7 +760,7 @@ export default function VendorDashboard() {
         name: name.trim(),
         category,
         color: allColorNames.join(", "),
-        sizes: Array.from(allSizesSet).join(", "),
+
         variant_pricing: (() => {
           const colors: Record<string, { mrp: number; price: number }> = {};
           const sizes: Record<string, { mrp: number; price: number }> = {};
@@ -849,7 +849,6 @@ export default function VendorDashboard() {
       setPricingMode("single");
       setPricingMode("single");
       setDraftVariants([{ id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] }]);
-
 
       setShowAddForm(false);
       fetchVendorData(vendor.id);
