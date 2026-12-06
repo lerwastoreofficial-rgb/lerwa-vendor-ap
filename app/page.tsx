@@ -1681,13 +1681,13 @@ export default function VendorDashboard() {
                         ) : (
                           <div className="text-xs font-bold text-emerald-700 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200">
                             ✓ Free Size (बिना साइज़ के सीधे रंग चुनकर ऑर्डर होगा)
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
+
+
+
+
+
+
+
 
               {liveDiscount > 0 && (
                 <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-300 flex items-center justify-between">
