@@ -176,12 +176,7 @@ interface DraftVariant {
   variantMrp?: string;
   variantPrice?: string;
   sizePrices?: Record<string, { mrp?: string; price?: string }>;
-  variantMrp?: string;
-  variantPrice?: string;
-  sizePrices?: Record<string, { mrp?: string; price?: string }>;
-  variantMrp?: string;
-  variantPrice?: string;
-  sizePrices?: Record<string, { mrp?: string; price?: string }>;
+
   files: File[];
   previews: string[];
 }
@@ -301,7 +296,6 @@ export default function VendorDashboard() {
       setShowChangePassModal(false);
     }
   }
-
 
   async function handleSaveNewVendorPassword(e: React.FormEvent) {
     e.preventDefault();
@@ -854,7 +848,7 @@ export default function VendorDashboard() {
       setPricingMode("single");
       setPricingMode("single");
       setPricingMode("single");
-      setDraftVariants([
+      setDraftVariants([{ id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] }]);
       setDraftVariants([{ id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] }]);
       ]);
       setShowAddForm(false);
@@ -1450,7 +1444,6 @@ export default function VendorDashboard() {
             </span>
           </div>
         </section>
-
 
         {/* ADDED PRODUCTS LIST */}
         {/* FULL-SCREEN CATEGORY POPUP PAGE */}
@@ -2281,15 +2274,3 @@ export default function VendorDashboard() {
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
