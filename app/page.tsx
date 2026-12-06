@@ -765,13 +765,13 @@ export default function VendorDashboard() {
           const colors: Record<string, { mrp: number; price: number }> = {};
           const sizes: Record<string, { mrp: number; price: number }> = {};
           draftVariants.forEach((v: any, idx: number) => {
-            const cKey = (v.colorName || `Color ${idx + 1}`).trim();
-            if (pricingMode === "color" && Number(v.variantPrice) > 0) {
+            const cKey = (v.colorName || ('Color ' + (idx + 1))).trim();
+            if (pricingMode === 'color' && Number(v.variantPrice) > 0) {
               colors[cKey] = { mrp: Number(v.variantMrp) || Number(v.variantPrice), price: Number(v.variantPrice) };
             }
-            if (pricingMode === "size" && v.sizePrices) {
+            if (pricingMode === 'size' && v.sizePrices) {
               Object.entries(v.sizePrices).forEach(([sz, sp]: [string, any]) => {
-                if (sz.trim() && Number(sp?.price) > 0) {
+                if (sz.trim() && Number(sp && sp.price) > 0) {
                   sizes[sz.trim()] = { mrp: Number(sp.mrp) || Number(sp.price), price: Number(sp.price) };
                 }
               });
