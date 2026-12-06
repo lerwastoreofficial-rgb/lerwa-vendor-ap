@@ -1650,10 +1650,10 @@ export default function VendorDashboard() {
                             className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
                           />
                         <div className="mt-2"><label className="block text-[11px] font-bold text-slate-700 mb-1">{lang === "hi" ? "स्टॉक पीस (Stock Quantity) *" : "Stock Quantity (Pieces) *"}</label><input type="number" min="0" value={(dv as any).stockQty ?? "1"} onChange={(e) => updateDraftVariant(dv.id, { stockQty: e.target.value } as any)} placeholder="जैसे: 5" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold" /></div>
-                  {pricingMode === "color" && (
+
                     
-                    </div>
-                  )}
+
+
 
                   
                     <div className="mt-2 grid grid-cols-2 gap-2 bg-amber-50/70 p-2 rounded-lg border border-amber-200">
