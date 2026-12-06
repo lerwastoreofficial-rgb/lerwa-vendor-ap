@@ -60,7 +60,7 @@ const T = {
     priceLabel: "Selling Price (????? ?? ??? ?) *",
     pricePh: "????: 799",
     variantSectionTitle: "??? ?? ????? ?????? (Color Variants) *",
-    variantHintFreeSize: "?????/????/????? ??? ?? ??? ?? ????? ?? ??? ????? — ?????? ??? ?????? ?? ????? ????? ??? ????? ?????",
+    variantHintFreeSize: "?????/????/????? ??? ?? ??? ?? ????? ?? ??? ????? ï¿½ ?????? ??? ?????? ?? ????? ????? ??? ????? ?????",
     variantHintSized: "????/????/?????? ?? ?????? ??? ?? ??? ?? ?????, ??? ?? ????? (????: 28, 30, 32 ?? S, M, L) ??????",
     addVariantBtn: "+ ?? ?? ??? ??????",
     colorNameLabel: "??? ?? ??? *",
@@ -632,7 +632,7 @@ export default function VendorDashboard() {
           <div class="header">
             <div>
               <div class="brand">LERWA STORE</div>
-              <div style="font-size:10px;">Order ID: <strong>${shortOrderId}</strong> • ${orderDate}</div>
+              <div style="font-size:10px;">Order ID: <strong>${shortOrderId}</strong> ï¿½ ${orderDate}</div>
             </div>
             <div class="cod-badge">${(order.payment_method || "COD").includes("COD") ? "COD: ?" + order.total_amount : "PREPAID"}</div>
           </div>
@@ -678,7 +678,7 @@ export default function VendorDashboard() {
 
           <div style="margin-top:10px; padding-top:8px; border-top:1.5px dashed #444; text-align:center;">
             <img src="${getSecureDeliveryQrUrl(order)}" alt="Lerwa Delivery QR" style="width:105px; height:105px; border:1.5px solid #000; padding:3px; background:#fff;" />
-            <div style="font-size:9px; font-weight:900; letter-spacing:0.6px; margin-top:3px;">LERWA DELIVERY APP ONLY • SCAN TO VERIFY</div>
+            <div style="font-size:9px; font-weight:900; letter-spacing:0.6px; margin-top:3px;">LERWA DELIVERY APP ONLY ï¿½ SCAN TO VERIFY</div>
           </div>
           <div class="footer">
             Thank you for shopping with Lerwa Store!<br/>
@@ -1137,7 +1137,7 @@ export default function VendorDashboard() {
               ?
             </div>
             <p className="text-[11px] uppercase tracking-[0.25em] text-[#FDE68A] font-extrabold mb-1">
-              LERWA STORE • SUCCESS
+              LERWA STORE ï¿½ SUCCESS
             </p>
             <h3 className="text-xl sm:text-2xl font-black leading-snug tracking-wide text-white drop-shadow mb-5">
               {stylishSuccessMsg}
@@ -1165,7 +1165,7 @@ export default function VendorDashboard() {
             <span className="text-xl">??</span>
             <div>
               <p className="text-xs font-black uppercase tracking-wider">
-                Received New Order • ??? ????? ??????? ???
+                Received New Order ï¿½ ??? ????? ??????? ???
               </p>
               <p className="text-xs font-semibold text-emerald-100">{newOrderToast}</p>
             </div>
@@ -1286,7 +1286,7 @@ export default function VendorDashboard() {
                               {o.product_name || "New Order"} (Qty: {o.quantity || 1})
                             </p>
                             <p className="text-[11px] font-bold text-emerald-700">
-                              ?{o.total_amount} • {o.payment_method || "COD"}
+                              ?{o.total_amount} ï¿½ {o.payment_method || "COD"}
                             </p>
                           </button>
                         ))}
@@ -1428,7 +1428,7 @@ export default function VendorDashboard() {
                   value={profileNewPass}
                   onChange={(e) => setProfileNewPass(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                  placeholder="••••••••"
+                  placeholder="ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½"
                 />
               </div>
               <div>
@@ -1441,7 +1441,7 @@ export default function VendorDashboard() {
                   value={profileConfirmPass}
                   onChange={(e) => setProfileConfirmPass(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                  placeholder="••••••••"
+                  placeholder="ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½"
                 />
               </div>
               <button
@@ -1483,7 +1483,7 @@ export default function VendorDashboard() {
             </p>
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950 space-y-1">
               <p>Store: Lerwa Store (Madhupur, Deoghar)</p>
-              <p>Support Hours: 9:00 AM – 8:00 PM</p>
+              <p>Support Hours: 9:00 AM ï¿½ 8:00 PM</p>
             </div>
             <button
               type="button"
@@ -1504,7 +1504,7 @@ export default function VendorDashboard() {
               VENDOR
             </span>
             <p className="text-sm sm:text-base font-black text-slate-900">
-              {vendor.shop_name} <span className="text-amber-600">•</span> {vendor.owner_name}
+              {vendor.shop_name} <span className="text-amber-600">ï¿½</span> {vendor.owner_name}
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold">
@@ -2450,7 +2450,7 @@ export default function VendorDashboard() {
 
                                   <div className="flex items-center justify-between pt-1">
                                     <span className="text-sm font-extrabold text-emerald-700">
-                                      ?{order.total_amount} • {order.payment_method || "COD"}
+                                      ?{order.total_amount} ï¿½ {order.payment_method || "COD"}
                                     </span>
                                     <span className="text-xs font-extrabold text-[#0B192C] underline">
                                       {text.viewOrderBtn}
@@ -2549,7 +2549,7 @@ export default function VendorDashboard() {
                       ?? ??????: +91 {selectedOrder.customer_phone}
                     </p>
                     <p className="text-slate-700 leading-relaxed">
-                      ?? ???: {meta.cleanAddress} —{" "}
+                      ?? ???: {meta.cleanAddress} ï¿½{" "}
                       <strong>Pincode: {selectedOrder.pincode}</strong>
                     </p>
                   </div>
@@ -2580,7 +2580,7 @@ export default function VendorDashboard() {
                               LERWA STORE
                             </div>
                             <div className="text-[10px] text-slate-600">
-                              Invoice & Shipping Label • {shortOrderId}
+                              Invoice & Shipping Label ï¿½ {shortOrderId}
                             </div>
                           </div>
                           <span className="px-2.5 py-1 border-2 border-slate-900 font-black text-xs">
@@ -2599,7 +2599,7 @@ export default function VendorDashboard() {
                           </div>
                           <div>Mobile: +91 {selectedOrder.customer_phone}</div>
                           <div>
-                            {meta.cleanAddress} — <strong>PIN: {selectedOrder.pincode}</strong>
+                            {meta.cleanAddress} ï¿½ <strong>PIN: {selectedOrder.pincode}</strong>
                           </div>
                         </div>
 
