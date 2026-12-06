@@ -20,6 +20,12 @@ interface ColorVariant {
   sizes: SizeStockItem[];
 }
 
+interface SizePriceRow {
+  id: string;
+  size: string;
+  price: string;
+}
+
 const FREE_SIZE_CATEGORIES = [
   "Saree",
   "Gamcha & Lungi",
@@ -148,8 +154,7 @@ function BrandLogo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
       : "w-10 h-10 text-sm";
 
   if (imgError) {
-
-  return (
+    return (
       <div
         className={`${dims} rounded-full bg-gradient-to-br from-[#D4AF37] to-amber-500 text-[#0B192C] font-black flex items-center justify-center border-2 border-white shadow-md mx-auto`}
       >
@@ -173,10 +178,8 @@ interface DraftVariant {
   id: string;
   colorName: string;
   sizesStr: string;
-  variantMrp?: string;
   variantPrice?: string;
-  sizePrices?: Record<string, { mrp?: string; price?: string }>;
-
+  sizePrices?: Record<string, string>;
   files: File[];
   previews: string[];
 }
@@ -190,10 +193,6 @@ export default function VendorDashboard() {
   const [passInput, setPassInput] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loggingIn, setLoggingIn] = useState(false);
-  const [forceResetVendor, setForceResetVendor] = useState<any>(null);
-  const [newVendorPassInput, setNewVendorPassInput] = useState("");
-  const [confirmVendorPassInput, setConfirmVendorPassInput] = useState("");
-  const [updatingPass, setUpdatingPass] = useState(false);
 
   const [showNotifMenu, setShowNotifMenu] = useState(false);
   const [authIdentity, setAuthIdentity] = useState<{ email?: string; phone?: string }>({});
@@ -204,6 +203,7 @@ export default function VendorDashboard() {
       }
     });
   }, []);
+
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => {
     if (typeof window !== "undefined") {
       const saved = window.localStorage.getItem("lerwa_sound_enabled");
@@ -222,6 +222,7 @@ export default function VendorDashboard() {
       return next;
     });
   };
+
   const [activePopup, setActivePopup] = useState<{
     type: "add_product" | "total_products" | "deleted_products" | "orders";
     title: string;
@@ -259,8 +260,18 @@ export default function VendorDashboard() {
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, [activePopup]);
+
   const [showProfileMenu, setShowProfileMenu] = useState(false);
-  useEffect(() => { if (!showNotifMenu && !showProfileMenu) return; const closeMenus = () => { setShowNotifMenu(false); setShowProfileMenu(false); }; document.addEventListener("click", closeMenus); return () => document.removeEventListener("click", closeMenus); }, [showNotifMenu, showProfileMenu]);
+  useEffect(() => {
+    if (!showNotifMenu && !showProfileMenu) return;
+    const closeMenus = () => {
+      setShowNotifMenu(false);
+      setShowProfileMenu(false);
+    };
+    document.addEventListener("click", closeMenus);
+    return () => document.removeEventListener("click", closeMenus);
+  }, [showNotifMenu, showProfileMenu]);
+
   const [showChangePassModal, setShowChangePassModal] = useState(false);
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [profileNewPass, setProfileNewPass] = useState("");
@@ -268,7 +279,12 @@ export default function VendorDashboard() {
   const [savingProfilePass, setSavingProfilePass] = useState(false);
   const [newOrderToast, setNewOrderToast] = useState<string | null>(null);
   const [stylishSuccessMsg, setStylishSuccessMsg] = useState<string | null>(null);
-  const showStylishSuccess = (msg: string) => { setStylishSuccessMsg(msg); setTimeout(() => setStylishSuccessMsg((prev) => (prev === msg ? null : prev)), 3500); };
+  const showStylishSuccess = (msg: string) => {
+    setStylishSuccessMsg(msg);
+    setTimeout(() => {
+      setStylishSuccessMsg((prev) => (prev === msg ? null : prev));
+    }, 3500);
+  };
   const [prevOrderIds, setPrevOrderIds] = useState<string[] | null>(null);
 
   async function handleProfilePasswordUpdate(e: React.FormEvent) {
@@ -297,38 +313,6 @@ export default function VendorDashboard() {
     }
   }
 
-  async function handleSaveNewVendorPassword(e: React.FormEvent) {
-    e.preventDefault();
-    if (!forceResetVendor) return;
-    const p1 = newVendorPassInput.trim();
-    const p2 = confirmVendorPassInput.trim();
-    if (p1.length < 4) {
-      alert("Naya password kam se kam 4 akshar ka rakhein.");
-      return;
-    }
-    if (p1 !== p2) {
-      alert("Dono password match nahi kar rahe hain. Dobara check karein.");
-      return;
-    }
-    setUpdatingPass(true);
-    const { error } = await supabase
-      .from("vendors")
-      .update({ password: p1, must_reset_password: false })
-      .eq("id", forceResetVendor.id);
-    setUpdatingPass(false);
-    if (error) {
-      alert("Password update nahi ho saka: " + error.message);
-      return;
-    }
-    const updatedVendor = { ...forceResetVendor, password: p1, must_reset_password: false };
-    setForceResetVendor(null);
-    if (typeof localStorage !== "undefined") {
-      localStorage.setItem("lerwa_vendor", JSON.stringify(updatedVendor));
-    }
-    showStylishSuccess("आपका नया पासवर्ड सफलतापूर्वक सेट हो गया है!");
-    window.location.reload();
-  }
-
   const [activeTab, setActiveTab] = useState<"products" | "orders">("orders");
   const [products, setProducts] = useState<any[]>([]);
   const [orders, setOrders] = useState<any[]>([]);
@@ -351,7 +335,7 @@ export default function VendorDashboard() {
         osc.start();
         osc.stop(ctx.currentTime + 0.5);
       }
-    } catch (e) {}
+    } catch {}
 
     try {
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -365,7 +349,7 @@ export default function VendorDashboard() {
         window.speechSynthesis.speak(msgEn);
         window.speechSynthesis.speak(msgHi);
       }
-    } catch (e) {}
+    } catch {}
   }
 
   useEffect(() => {
@@ -406,18 +390,45 @@ export default function VendorDashboard() {
   // Add Product form states
   const [name, setName] = useState("");
   const [category, setCategory] = useState("Saree");
-  const [mrp, setMrp] = useState("");
   const [price, setPrice] = useState("");
   const [pricingMode, setPricingMode] = useState<"single" | "color" | "size">("single");
-  
-  
+
+  const [sizePriceRows, setSizePriceRows] = useState<SizePriceRow[]>([
+    { id: "sz_1", size: "", price: "" },
+  ]);
+
+  function addSizePriceRow() {
+    setSizePriceRows((prev) => [
+      ...prev,
+      { id: `sz_${Date.now()}_${prev.length + 1}`, size: "", price: "" },
+    ]);
+  }
+
+  function updateSizePriceRow(id: string, field: "size" | "price", val: string) {
+    setSizePriceRows((prev) =>
+      prev.map((row) => (row.id === id ? { ...row, [field]: val } : row))
+    );
+  }
+
+  function removeSizePriceRow(id: string) {
+    setSizePriceRows((prev) => (prev.length <= 1 ? prev : prev.filter((row) => row.id !== id)));
+  }
+
   const [draftVariants, setDraftVariants] = useState<DraftVariant[]>([
-    { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] },
+    {
+      id: "v1",
+      colorName: "",
+      stockQty: "1",
+      sizesStr: "S, M, L, XL",
+      variantPrice: "",
+      sizePrices: {},
+      files: [],
+      previews: [],
+    },
   ]);
 
   // Inline Edit Price states
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [editMrp, setEditMrp] = useState("");
   const [editPrice, setEditPrice] = useState("");
 
   useEffect(() => {
@@ -501,7 +512,6 @@ export default function VendorDashboard() {
     }
   }
 
-  // Helper to resolve Color, Size & Photo even for older orders
   function getOrderMeta(order: any) {
     const photo = order.selected_image || order.products?.image_url || "/logo.jpg";
     const color =
@@ -526,19 +536,21 @@ export default function VendorDashboard() {
     return { photo, color, size, cleanAddress };
   }
 
-  // Printable Meesho/Flipkart-Style Shipping Label & Invoice Function
   function getSecureDeliveryQrUrl(orderObj: any) {
     const rawId = String(orderObj?.id || "");
     const shortCode = rawId.slice(0, 8).toUpperCase();
     let hash = 0;
     const secretSeed = "LERWA_SECURE_2027_" + rawId;
     for (let i = 0; i < secretSeed.length; i++) {
-      hash = ((hash << 5) - hash) + secretSeed.charCodeAt(i);
+      hash = (hash << 5) - hash + secretSeed.charCodeAt(i);
       hash |= 0;
     }
     const sig = Math.abs(hash).toString(36).toUpperCase();
     const payload = "LERWA-DELIVERY-V1|" + rawId + "|" + shortCode + "|" + sig;
-    return "https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=" + encodeURIComponent(payload);
+    return (
+      "https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=" +
+      encodeURIComponent(payload)
+    );
   }
 
   function handlePrintShippingLabel(order: any) {
@@ -630,7 +642,11 @@ export default function VendorDashboard() {
             </table>
           </div>
 
-          <div style="margin-top:10px; padding-top:8px; border-top:1.5px dashed #444; text-align:center;"><img src="${getSecureDeliveryQrUrl(order)}" alt="Lerwa Delivery QR" style="width:105px; height:105px; border:1.5px solid #000; padding:3px; background:#fff;" /><div style="font-size:9px; font-weight:900; letter-spacing:0.6px; margin-top:3px;">LERWA DELIVERY APP ONLY • SCAN TO VERIFY</div></div><div class="footer">
+          <div style="margin-top:10px; padding-top:8px; border-top:1.5px dashed #444; text-align:center;">
+            <img src="${getSecureDeliveryQrUrl(order)}" alt="Lerwa Delivery QR" style="width:105px; height:105px; border:1.5px solid #000; padding:3px; background:#fff;" />
+            <div style="font-size:9px; font-weight:900; letter-spacing:0.6px; margin-top:3px;">LERWA DELIVERY APP ONLY • SCAN TO VERIFY</div>
+          </div>
+          <div class="footer">
             Thank you for shopping with Lerwa Store!<br/>
             48-Hour Return/Exchange Policy Applicable.
           </div>
@@ -646,12 +662,15 @@ export default function VendorDashboard() {
 
   function addDraftVariant() {
     if (draftVariants.length >= 6) return;
-    setDraftVariants([
-      ...draftVariants,
+    setDraftVariants((prev) => [
+      ...prev,
       {
         id: `v_${Date.now()}`,
-        colorName: "", stockQty: "1",
-        sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {},
+        colorName: "",
+        stockQty: "1",
+        sizesStr: "S, M, L, XL",
+        variantPrice: "",
+        sizePrices: {},
         files: [],
         previews: [],
       },
@@ -660,20 +679,13 @@ export default function VendorDashboard() {
 
   function removeDraftVariant(id: string) {
     if (draftVariants.length <= 1) return;
-    setDraftVariants(draftVariants.filter((v) => v.id !== id));
+    setDraftVariants((prev) => prev.filter((v) => v.id !== id));
   }
 
   function updateDraftVariant(id: string, patch: Partial<DraftVariant>) {
     setDraftVariants((prev) =>
       prev.map((v) => (v.id === id ? { ...v, ...patch } : v))
     );
-  }
-
-  function calculateDiscountPercent(mrpVal: string | number, priceVal: string | number) {
-    const m = Number(mrpVal);
-    const p = Number(priceVal);
-    if (!m || !p || m <= p) return 0;
-    return Math.round(((m - p) / m) * 100);
   }
 
   const isFreeSizeCategory = FREE_SIZE_CATEGORIES.includes(category);
@@ -726,10 +738,11 @@ export default function VendorDashboard() {
 
       const publicUrl = variantUploadedUrls[0] || "";
       const cName = dv.colorName.trim() || `Color ${i + 1}`;
+      const qty = Math.max(0, Number(dv.stockQty ?? 1) || 0);
 
       let sizeItems: SizeStockItem[] = [];
       if (isFreeSizeCategory) {
-        sizeItems = [{ size: "Free Size", in_stock: true }];
+        sizeItems = [{ size: "Free Size", in_stock: qty > 0, stock: qty }];
         allSizesSet.add("Free Size");
       } else {
         const rawSizes = dv.sizesStr
@@ -739,7 +752,7 @@ export default function VendorDashboard() {
         const list = rawSizes.length > 0 ? rawSizes : ["Free Size"];
         sizeItems = list.map((sz) => {
           allSizesSet.add(sz);
-          const qty = Math.max(0, Number((dv as any).stockQty ?? 1) || 0); return { size: sz, in_stock: qty > 0, stock: qty };
+          return { size: sz, in_stock: qty > 0, stock: qty };
         });
       }
 
@@ -749,10 +762,39 @@ export default function VendorDashboard() {
         color_name: cName,
         image_url: publicUrl,
         images: variantUploadedUrls,
-        in_stock: true,
+        in_stock: qty > 0,
+        stock: qty,
         sizes: sizeItems,
       });
     }
+
+    const computedSizePrices: Record<string, number> = {};
+    if (pricingMode === "size") {
+      for (const row of sizePriceRows) {
+        const sz = row.size.trim();
+        const pr = Number(row.price);
+        if (sz && pr > 0) {
+          computedSizePrices[sz] = pr;
+        }
+      }
+    }
+
+    const computedColorPrices: Record<string, number> = {};
+    if (pricingMode === "color") {
+      draftVariants.forEach((v, idx) => {
+        const cKey = (v.colorName || `Color ${idx + 1}`).trim();
+        const pr = Number(v.variantPrice);
+        if (cKey && pr > 0) {
+          computedColorPrices[cKey] = pr;
+        }
+      });
+    }
+
+    const fallbackPrice =
+      Number(price) ||
+      Object.values(computedColorPrices)[0] ||
+      Object.values(computedSizePrices)[0] ||
+      0;
 
     const { error: insertError } = await supabase.from("products").insert([
       {
@@ -760,44 +802,18 @@ export default function VendorDashboard() {
         name: name.trim(),
         category,
         color: allColorNames.join(", "),
-
-        variant_pricing: (() => {
-          const colors: Record<string, { mrp: number; price: number }> = {};
-          const sizes: Record<string, { mrp: number; price: number }> = {};
-          draftVariants.forEach((v: any, idx: number) => {
-            const cKey = (v.colorName || ('Color ' + (idx + 1))).trim();
-            if (pricingMode === 'color' && Number(v.variantPrice) > 0) {
-              colors[cKey] = { mrp: Number(v.variantMrp) || Number(v.variantPrice), price: Number(v.variantPrice) };
-            }
-            if (pricingMode === 'size' && v.sizePrices) {
-              Object.entries(v.sizePrices).forEach(([sz, sp]: [string, any]) => {
-                if (sz.trim() && Number(sp && sp.price) > 0) {
-                  sizes[sz.trim()] = { mrp: Number(sp.mrp) || Number(sp.price), price: Number(sp.price) };
-                }
-              });
-            }
-          });
-          return { mode: pricingMode, colors, sizes };
-        })(),
-        size_prices: (() => {
-          const sp: Record<string, number> = {};
-          for (const v of draftVariants) {
-            if (v.sizePrices) {
-              for (const [sz, val] of Object.entries(v.sizePrices)) {
-                const n = Number(val);
-                if (sz.trim() && n > 0) sp[sz.trim()] = n;
-              }
-            }
-          }
-          return sp;
-        })(),
-        mrp: Number(mrp),
+        variant_pricing: {
+          mode: pricingMode,
+          colors: computedColorPrices,
+          sizes: computedSizePrices,
+        },
+        size_prices: computedSizePrices,
         stock: finalVariants.reduce((sum: number, v: any) => sum + (v.stock ?? 0), 0),
-        price: Number(price),
+        price: fallbackPrice,
         image_url: allImageUrls[0],
         images: allImageUrls,
         variants: finalVariants,
-        in_stock: true,
+        in_stock: finalVariants.some((v) => v.in_stock),
       },
     ]);
 
@@ -807,13 +823,21 @@ export default function VendorDashboard() {
     } else {
       showStylishSuccess(text.alertSuccess);
       setName("");
-      setMrp("");
       setPrice("");
       setPricingMode("single");
-      setPricingMode("single");
-      setPricingMode("single");
-      setDraftVariants([{ id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] }]);
-
+      setSizePriceRows([{ id: `sz_${Date.now()}`, size: "", price: "" }]);
+      setDraftVariants([
+        {
+          id: "v1",
+          colorName: "",
+          stockQty: "1",
+          sizesStr: "S, M, L, XL",
+          variantPrice: "",
+          sizePrices: {},
+          files: [],
+          previews: [],
+        },
+      ]);
       setShowAddForm(false);
       fetchVendorData(vendor.id);
     }
@@ -827,7 +851,42 @@ export default function VendorDashboard() {
     if (!error && vendor?.id) fetchVendorData(vendor.id);
   }
 
-  async function updateVariantQty(product: any, variantId: string, delta: number) { const variants: ColorVariant[] = Array.isArray(product.variants) ? product.variants : []; const updated = variants.map((v: any) => { if (v.id !== variantId) return v; const cur = typeof v.stock === "number" ? v.stock : (v.in_stock ? 1 : 0); const next = Math.max(0, cur + delta); const newSizes = Array.isArray(v.sizes) ? v.sizes.map((s: any, idx: number) => idx === 0 ? { ...s, stock: next, in_stock: next > 0 } : { ...s, in_stock: next > 0 }) : []; return { ...v, stock: next, in_stock: next > 0, sizes: newSizes }; }); const anyInStock = updated.some((v: any) => v.in_stock); const totalStock = updated.reduce((sum: number, v: any) => sum + (typeof v.stock === "number" ? v.stock : (v.in_stock ? 1 : 0)), 0); const { error } = await supabase.from("products").update({ variants: updated, in_stock: anyInStock, stock: totalStock }).eq("id", product.id); if (!error) { setProducts((prev: any[]) => prev.map((item) => item.id === product.id ? { ...item, variants: updated, in_stock: anyInStock, stock: totalStock } : item)); } }
+  async function updateVariantQty(product: any, variantId: string, delta: number) {
+    const variants: ColorVariant[] = Array.isArray(product.variants) ? product.variants : [];
+    const updated = variants.map((v: any) => {
+      if (v.id !== variantId) return v;
+      const cur = typeof v.stock === "number" ? v.stock : v.in_stock ? 1 : 0;
+      const next = Math.max(0, cur + delta);
+      const newSizes = Array.isArray(v.sizes)
+        ? v.sizes.map((s: any, idx: number) =>
+            idx === 0
+              ? { ...s, stock: next, in_stock: next > 0 }
+              : { ...s, in_stock: next > 0 }
+          )
+        : [];
+      return { ...v, stock: next, in_stock: next > 0, sizes: newSizes };
+    });
+    const anyInStock = updated.some((v: any) => v.in_stock);
+    const totalStock = updated.reduce(
+      (sum: number, v: any) =>
+        sum + (typeof v.stock === "number" ? v.stock : v.in_stock ? 1 : 0),
+      0
+    );
+    const { error } = await supabase
+      .from("products")
+      .update({ variants: updated, in_stock: anyInStock, stock: totalStock })
+      .eq("id", product.id);
+    if (!error) {
+      setProducts((prev: any[]) =>
+        prev.map((item) =>
+          item.id === product.id
+            ? { ...item, variants: updated, in_stock: anyInStock, stock: totalStock }
+            : item
+        )
+      );
+    }
+  }
+
   async function toggleVariantColorStock(product: any, variantId: string) {
     const variants: ColorVariant[] = Array.isArray(product.variants) ? product.variants : [];
     const updated = variants.map((v) =>
@@ -860,10 +919,10 @@ export default function VendorDashboard() {
   }
 
   async function saveUpdatedPrice(productId: string) {
-    if (!editPrice || !editMrp) return;
+    if (!editPrice) return;
     const { error } = await supabase
       .from("products")
-      .update({ mrp: Number(editMrp), price: Number(editPrice) })
+      .update({ price: Number(editPrice) })
       .eq("id", productId);
 
     if (!error && vendor?.id) {
@@ -872,9 +931,20 @@ export default function VendorDashboard() {
     }
   }
 
- async function deleteProduct(productId: string) {
+  async function deleteProduct(productId: string) {
     if (!confirm(T[lang || "hi"].confirmDelete)) return;
-    const { error } = await supabase.from("products").update({ is_deleted: true }).eq("id", productId); if (!error) { setProducts((prev: any[]) => prev.map((item) => item.id === productId ? { ...item, is_deleted: true } : item)); showStylishSuccess(lang === "hi" ? "प्रोडक्ट सफलतापूर्वक डिलीट हो गया!" : "Product Moved to Deleted List!"); showStylishSuccess(lang === "hi" ? "प्रोडक्ट सफलतापूर्वक डिलीट हो गया!" : "Product Moved to Deleted List!"); }
+    const { error } = await supabase
+      .from("products")
+      .update({ is_deleted: true })
+      .eq("id", productId);
+    if (!error) {
+      setProducts((prev: any[]) =>
+        prev.map((item) => (item.id === productId ? { ...item, is_deleted: true } : item))
+      );
+      showStylishSuccess(
+        lang === "hi" ? "प्रोडक्ट सफलतापूर्वक डिलीट हो गया!" : "Product Moved to Deleted List!"
+      );
+    }
     if (error) {
       alert("Delete error: " + error.message);
     } else if (vendor?.id) {
@@ -917,12 +987,14 @@ export default function VendorDashboard() {
             </h2>
             <div className="grid grid-cols-2 gap-4 pt-2">
               <button
+                type="button"
                 onClick={() => selectLanguage("hi")}
                 className="p-4 rounded-xl border-2 border-[#0B192C] bg-[#0B192C] text-[#D4AF37] font-extrabold text-xl cursor-pointer"
               >
                 हिंदी
               </button>
               <button
+                type="button"
                 onClick={() => selectLanguage("en")}
                 className="p-4 rounded-xl border-2 border-[#D4AF37] bg-white text-[#0B192C] font-extrabold text-xl cursor-pointer"
               >
@@ -943,6 +1015,7 @@ export default function VendorDashboard() {
         <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border-2 border-[#D4AF37] overflow-hidden">
           <div className="bg-[#0B192C] p-6 text-center border-b border-[#D4AF37]/40 relative">
             <button
+              type="button"
               onClick={() => setLang(null)}
               className="absolute top-3 right-3 px-2.5 py-1 rounded bg-white/10 text-[#D4AF37] text-xs font-semibold cursor-pointer"
             >
@@ -1000,22 +1073,51 @@ export default function VendorDashboard() {
     );
   }
 
-  const liveDiscount = calculateDiscountPercent(mrp, price);
-
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 pb-10">
-      {/* TOP BRAND HEADER */}
-      {/* LIVE NEW ORDER POPUP BANNER */}
-      {stylishSuccessMsg && (<div onClick={() => setStylishSuccessMsg(null)} className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn"><div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-3xl bg-gradient-to-br from-[#064e3b] via-[#065f46] to-[#022c22] border-2 border-[#D4AF37] shadow-2xl p-6 text-center text-white transform scale-100"><div className="mx-auto mb-3 w-16 h-16 rounded-full bg-[#D4AF37]/20 border-2 border-[#D4AF37] flex items-center justify-center text-3xl shadow-inner">✅</div><p className="text-[11px] uppercase tracking-[0.25em] text-[#FDE68A] font-extrabold mb-1">LERWA STORE • SUCCESS</p><h3 className="text-xl sm:text-2xl font-black leading-snug tracking-wide text-white drop-shadow mb-5">{stylishSuccessMsg}</h3><button type="button" onClick={() => setStylishSuccessMsg(null)} className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F59E0B] text-slate-950 font-black text-base tracking-wide shadow-lg active:scale-95 cursor-pointer">{lang === "hi" ? "शानदार! ठीक है" : "Awesome! Got It"}</button></div></div>)}
+      {stylishSuccessMsg && (
+        <div
+          onClick={() => setStylishSuccessMsg(null)}
+          className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fadeIn"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-3xl bg-gradient-to-br from-[#064e3b] via-[#065f46] to-[#022c22] border-2 border-[#D4AF37] shadow-2xl p-6 text-center text-white transform scale-100"
+          >
+            <div className="mx-auto mb-3 w-16 h-16 rounded-full bg-[#D4AF37]/20 border-2 border-[#D4AF37] flex items-center justify-center text-3xl shadow-inner">
+              ✅
+            </div>
+            <p className="text-[11px] uppercase tracking-[0.25em] text-[#FDE68A] font-extrabold mb-1">
+              LERWA STORE • SUCCESS
+            </p>
+            <h3 className="text-xl sm:text-2xl font-black leading-snug tracking-wide text-white drop-shadow mb-5">
+              {stylishSuccessMsg}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setStylishSuccessMsg(null)}
+              className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F59E0B] text-slate-950 font-black text-base tracking-wide shadow-lg active:scale-95 cursor-pointer"
+            >
+              {lang === "hi" ? "शानदार! ठीक है" : "Awesome! Got It"}
+            </button>
+          </div>
+        </div>
+      )}
+
       {newOrderToast && (
         <div
-          onClick={() => { openCategoryPopup("orders", lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS", "Pending"); setNewOrderToast(null); }}
+          onClick={() => {
+            openCategoryPopup("orders", lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS", "Pending");
+            setNewOrderToast(null);
+          }}
           className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-emerald-600 text-white px-4 py-3 rounded-2xl shadow-xl border border-emerald-400 flex items-center justify-between gap-3 cursor-pointer animate-bounce"
         >
           <div className="flex items-center gap-2.5">
             <span className="text-xl">🔔</span>
             <div>
-              <p className="text-xs font-black uppercase tracking-wider">Received New Order • नया ऑर्डर प्राप्त हुआ</p>
+              <p className="text-xs font-black uppercase tracking-wider">
+                Received New Order • नया ऑर्डर प्राप्त हुआ
+              </p>
               <p className="text-xs font-semibold text-emerald-100">{newOrderToast}</p>
             </div>
           </div>
@@ -1040,24 +1142,48 @@ export default function VendorDashboard() {
 
           <div className="flex items-center gap-1.5 sm:gap-2 relative">
             <button
+              type="button"
               onClick={() => selectLanguage(lang === "hi" ? "en" : "hi")}
               className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 cursor-pointer"
             >
               {lang === "hi" ? "English" : "हिंदी"}
             </button>
 
-            {(showNotifMenu || showProfileMenu) && (<div className="fixed inset-0 z-30" onClick={(e) => { e.stopPropagation(); setShowNotifMenu(false); setShowProfileMenu(false); }} />)}
-                {/* NOTIFICATION BELL */}
+            {(showNotifMenu || showProfileMenu) && (
+              <div
+                className="fixed inset-0 z-30"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowNotifMenu(false);
+                  setShowProfileMenu(false);
+                }}
+              />
+            )}
+
+            {/* NOTIFICATION BELL */}
             <div className="relative">
               <button
-                onClick={(e) => { e.stopPropagation(); setShowNotifMenu(!showNotifMenu);
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowNotifMenu(!showNotifMenu);
                   setShowProfileMenu(false);
                 }}
                 aria-label="Notifications"
                 className="relative p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 cursor-pointer"
               >
-                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                <svg
+                  className="w-4 h-4 sm:w-5 sm:h-5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
+                  />
                 </svg>
                 {orders.filter((o: any) => !o.status || o.status === "Pending").length > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center shadow">
@@ -1069,7 +1195,9 @@ export default function VendorDashboard() {
               {showNotifMenu && (
                 <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 z-50 space-y-2">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                    <span className="text-xs font-black text-slate-800 uppercase">{lang === "hi" ? "\u0938\u0942\u091a\u0928\u093e\u090f\u0902" : "Notifications"}</span>
+                    <span className="text-xs font-black text-slate-800 uppercase">
+                      {lang === "hi" ? "सूचनाएँ" : "Notifications"}
+                    </span>
                     <button
                       type="button"
                       onClick={toggleSound}
@@ -1080,22 +1208,12 @@ export default function VendorDashboard() {
                           : "bg-rose-50 text-rose-600 border-rose-200"
                       }`}
                     >
-                      {soundEnabled ? (
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 text-emerald-600">
-                          <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 001.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06zM18.584 5.106a.75.75 0 011.06 0c3.808 3.807 3.808 9.98 0 13.788a.75.75 0 11-1.06-1.06 8.25 8.25 0 000-11.668.75.75 0 010-1.06z" />
-                          <path d="M15.932 7.757a.75.75 0 011.061 0 6 6 0 010 8.486.75.75 0 01-1.06-1.061 4.5 4.5 0 000-6.364.75.75 0 010-1.06z" />
-                        </svg>
-                      ) : (
-                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 text-rose-500">
-                          <path d="M13.5 4.06c0-1.336-1.616-2.005-2.56-1.06l-4.5 4.5H4.508c-1.141 0-2.318.664-2.66 1.905A9.76 9.76 0 001.5 12c0 .898.121 1.768.35 2.595.341 1.24 1.518 1.905 2.659 1.905h1.93l4.5 4.5c.945.945 2.561.276 2.561-1.06V4.06zM17.78 9.22a.75.75 0 10-1.06 1.06L18.44 12l-1.72 1.72a.75.75 0 001.06 1.06l1.72-1.72 1.72 1.72a.75.75 0 101.06-1.06L20.56 12l1.72-1.72a.75.75 0 00-1.06-1.06l-1.72 1.72-1.72-1.72z" />
-                        </svg>
-                      )}
                       <span>{soundEnabled ? "ON" : "OFF"}</span>
                     </button>
                   </div>
                   {orders.filter((o: any) => !o.status || o.status === "Pending").length === 0 ? (
                     <p className="text-xs text-slate-400 py-4 text-center font-semibold">
-                      {lang === "hi" ? "\u0915\u094b\u0908 \u0928\u092f\u093e \u092a\u0947\u0902\u0921\u093f\u0902\u0917 \u0911\u0930\u094d\u0921\u0930 \u0928\u0939\u0940\u0902 \u0939\u0948" : "No new pending orders"}
+                      {lang === "hi" ? "कोई नया पेंडिंग ऑर्डर नहीं है" : "No new pending orders"}
                     </p>
                   ) : (
                     <div className="max-h-60 overflow-y-auto space-y-1.5">
@@ -1104,8 +1222,14 @@ export default function VendorDashboard() {
                         .map((o: any) => (
                           <button
                             key={o.id}
+                            type="button"
                             onClick={() => {
-                              openCategoryPopup("orders", lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS", "Pending"); setShowNotifMenu(false);
+                              openCategoryPopup(
+                                "orders",
+                                lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS",
+                                "Pending"
+                              );
+                              setShowNotifMenu(false);
                             }}
                             className="w-full text-left p-2 rounded-xl bg-amber-50/70 hover:bg-amber-100 border border-amber-200/70 transition cursor-pointer"
                           >
@@ -1126,67 +1250,93 @@ export default function VendorDashboard() {
             {/* PROFILE BUTTON & MENU */}
             <div className="relative">
               <button
-                onClick={(e) => { e.stopPropagation(); setShowProfileMenu(!showProfileMenu);
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowProfileMenu(!showProfileMenu);
                   setShowNotifMenu(false);
                 }}
                 className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 text-xs font-extrabold cursor-pointer shadow-sm"
               >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                <svg
+                  className="w-4 h-4"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
+                  />
                 </svg>
-                <span>{lang === "hi" ? "\u092a\u094d\u0930\u094b\u092b\u093c\u093e\u0907\u0932" : "Profile"}</span>
+                <span>{lang === "hi" ? "प्रोफ़ाइल" : "Profile"}</span>
               </button>
 
               {showProfileMenu && (
                 <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 z-50 space-y-1">
                   <div className="px-3 py-2.5 mb-1.5 rounded-xl bg-amber-50/90 border border-amber-200/80">
                     <p className="text-[10px] font-black uppercase tracking-wider text-amber-800">
-                      {lang === "hi" ? "\u0932\u0949\u0917\u093f\u0928 \u0916\u093e\u0924\u093e \u0935\u093f\u0935\u0930\u0923" : "LOGGED IN ACCOUNT"}
+                      {lang === "hi" ? "लॉगिन खाता विवरण" : "LOGGED IN ACCOUNT"}
                     </p>
                     <p className="text-xs font-extrabold text-slate-900 truncate mt-0.5">
                       {vendor?.shop_name || vendor?.name || "Lerwa Vendor"}
                     </p>
                     {(vendor?.phone || vendor?.mobile || vendor?.whatsapp || authIdentity.phone) && (
                       <p className="text-[11px] font-bold text-slate-700 mt-1 flex items-center gap-1.5 break-all">
-                        <span>{"\u{1F4F1}"}</span>
-                        <span>{vendor?.phone || vendor?.mobile || vendor?.whatsapp || authIdentity.phone}</span>
+                        <span>📱</span>
+                        <span>
+                          {vendor?.phone || vendor?.mobile || vendor?.whatsapp || authIdentity.phone}
+                        </span>
                       </p>
                     )}
                     {(vendor?.email || authIdentity.email) && (
                       <p className="text-[11px] font-bold text-slate-700 mt-0.5 flex items-center gap-1.5 break-all">
-                        <span>{"\u2709\uFE0F"}</span>
+                        <span>✉️</span>
                         <span>{vendor?.email || authIdentity.email}</span>
                       </p>
                     )}
                   </div>
                   <div className="px-3 py-2 border-b border-slate-100">
                     <p className="text-xs font-black text-slate-900 truncate">{vendor.shop_name}</p>
-                    <p className="text-[11px] font-semibold text-slate-500 truncate">{vendor.owner_name}</p>
+                    <p className="text-[11px] font-semibold text-slate-500 truncate">
+                      {vendor.owner_name}
+                    </p>
                   </div>
 
                   <button
-                    onClick={(e) => { e.stopPropagation(); setShowProfileMenu(false);
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowProfileMenu(false);
                       setShowChangePassModal(true);
                     }}
                     className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
                   >
                     <span>🔑</span>
-                    <span>{lang === "hi" ? "\u092a\u093e\u0938\u0935\u0930\u094d\u0921 \u092c\u0926\u0932\u0947\u0902" : "Change Password"}</span>
+                    <span>{lang === "hi" ? "पासवर्ड बदलें" : "Change Password"}</span>
                   </button>
 
                   <button
-                    onClick={(e) => { e.stopPropagation(); setShowProfileMenu(false);
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowProfileMenu(false);
                       setShowHelpModal(true);
                     }}
                     className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
                   >
                     <span>❓</span>
-                    <span>{lang === "hi" ? "\u0938\u0939\u093e\u092f\u0924\u093e \u0914\u0930 \u0938\u092a\u094b\u0930\u094d\u091f" : "Help & Support"}</span>
+                    <span>{lang === "hi" ? "सहायता और सपोर्ट" : "Help & Support"}</span>
                   </button>
 
                   <div className="border-t border-slate-100 pt-1">
                     <button
-                      onClick={(e) => { e.stopPropagation(); setShowProfileMenu(false);
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowProfileMenu(false);
                         handleLogout();
                       }}
                       className="w-full text-left px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-extrabold text-rose-700 flex items-center gap-2 cursor-pointer"
@@ -1210,7 +1360,13 @@ export default function VendorDashboard() {
               <h3 className="text-sm font-black text-slate-900">
                 {lang === "hi" ? "पासवर्ड बदलें" : "Change Password"}
               </h3>
-              <button onClick={() => setShowChangePassModal(false)} className="text-slate-400 hover:text-slate-700 font-black text-base cursor-pointer">✕</button>
+              <button
+                type="button"
+                onClick={() => setShowChangePassModal(false)}
+                className="text-slate-400 hover:text-slate-700 font-black text-base cursor-pointer"
+              >
+                ✕
+              </button>
             </div>
             <form onSubmit={handleProfilePasswordUpdate} className="space-y-3">
               <div>
@@ -1244,7 +1400,11 @@ export default function VendorDashboard() {
                 disabled={savingProfilePass}
                 className="w-full py-2.5 rounded-xl bg-slate-900 text-amber-300 text-xs font-black uppercase tracking-wider cursor-pointer disabled:opacity-50"
               >
-                {savingProfilePass ? "Saving..." : lang === "hi" ? "पासवर्ड सेव करें" : "Save Password"}
+                {savingProfilePass
+                  ? "Saving..."
+                  : lang === "hi"
+                  ? "पासवर्ड सेव करें"
+                  : "Save Password"}
               </button>
             </form>
           </div>
@@ -1259,7 +1419,13 @@ export default function VendorDashboard() {
               <h3 className="text-sm font-black text-slate-900">
                 {lang === "hi" ? "Lerwa Store वेंडर सहायता" : "Lerwa Store Vendor Help"}
               </h3>
-              <button onClick={() => setShowHelpModal(false)} className="text-slate-400 hover:text-slate-700 font-black text-base cursor-pointer">✕</button>
+              <button
+                type="button"
+                onClick={() => setShowHelpModal(false)}
+                className="text-slate-400 hover:text-slate-700 font-black text-base cursor-pointer"
+              >
+                ✕
+              </button>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
               {lang === "hi"
@@ -1271,6 +1437,7 @@ export default function VendorDashboard() {
               <p>Support Hours: 9:00 AM – 8:00 PM</p>
             </div>
             <button
+              type="button"
               onClick={() => setShowHelpModal(false)}
               className="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
             >
@@ -1298,109 +1465,210 @@ export default function VendorDashboard() {
 
         {/* 1. PRODUCT SECTION */}
         <section className="space-y-2.5">
-          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">{lang === "hi" ? "प्रोडक्ट" : "PRODUCT"}</h2>
+          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
+            {lang === "hi" ? "प्रोडक्ट" : "PRODUCT"}
+          </h2>
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
             <button
               type="button"
-              onClick={() => openCategoryPopup("add_product", lang === "hi" ? "नया प्रोडक्ट जोड़ें" : "Add New Product")}
+              onClick={() =>
+                openCategoryPopup(
+                  "add_product",
+                  lang === "hi" ? "नया प्रोडक्ट जोड़ें" : "Add New Product"
+                )
+              }
               className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg font-black text-emerald-700 block leading-none">+</span>
-              <span className="text-[11px] sm:text-xs font-extrabold text-emerald-950 block mt-2">{lang === "hi" ? "नया प्रोडक्ट जोड़ें" : "ADD PRODUCT"}</span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-emerald-950 block mt-2">
+                {lang === "hi" ? "नया प्रोडक्ट जोड़ें" : "ADD PRODUCT"}
+              </span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("total_products", lang === "hi" ? "कुल प्रोडक्ट" : "Total Products")}
+              onClick={() =>
+                openCategoryPopup(
+                  "total_products",
+                  lang === "hi" ? "कुल प्रोडक्ट" : "Total Products"
+                )
+              }
               className="p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 active:scale-95 border border-sky-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg sm:text-xl font-black text-sky-900 block leading-none">
                 {products.filter((p: any) => !p.is_deleted).length}
               </span>
-              <span className="text-[11px] sm:text-xs font-extrabold text-sky-950 block mt-2">{lang === "hi" ? "कुल प्रोडक्ट" : "TOTAL PRODUCT"}</span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-sky-950 block mt-2">
+                {lang === "hi" ? "कुल प्रोडक्ट" : "TOTAL PRODUCT"}
+              </span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("deleted_products", lang === "hi" ? "डिलीट प्रोडक्ट" : "Deleted Products")}
+              onClick={() =>
+                openCategoryPopup(
+                  "deleted_products",
+                  lang === "hi" ? "डिलीट प्रोडक्ट" : "Deleted Products"
+                )
+              }
               className="p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 active:scale-95 border border-rose-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg sm:text-xl font-black text-rose-800 block leading-none">
                 {products.filter((p: any) => p.is_deleted).length}
               </span>
-              <span className="text-[11px] sm:text-xs font-extrabold text-rose-950 block mt-2">{lang === "hi" ? "डिलीट प्रोडक्ट" : "DELETED PRODUCT"}</span>
+              <span className="text-[11px] sm:text-xs font-extrabold text-rose-950 block mt-2">
+                {lang === "hi" ? "डिलीट प्रोडक्ट" : "DELETED PRODUCT"}
+              </span>
             </button>
           </div>
         </section>
 
         {/* 2. ORDER SECTION */}
         <section className="space-y-2.5">
-          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">{lang === "hi" ? "ऑर्डर" : "ORDER"}</h2>
+          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
+            {lang === "hi" ? "ऑर्डर" : "ORDER"}
+          </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS", "Pending")}
+              onClick={() =>
+                openCategoryPopup(
+                  "orders",
+                  lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS",
+                  "Pending"
+                )
+              }
               className="p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-200 text-left transition shadow-sm cursor-pointer"
             >
-              <span className="text-xl font-black text-amber-800 block leading-none">{orders.filter((o: any) => !o.status || o.status === "Pending").length}</span>
-              <span className="text-[11px] font-extrabold text-amber-950 block mt-2">{lang === "hi" ? "नया ऑर्डर" : "RECENT ORDER"}</span>
+              <span className="text-xl font-black text-amber-800 block leading-none">
+                {orders.filter((o: any) => !o.status || o.status === "Pending").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-amber-950 block mt-2">
+                {lang === "hi" ? "नया ऑर्डर" : "RECENT ORDER"}
+              </span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", lang === "hi" ? "पैक किया ऑर्डर" : "PACKED ORDERS", "Packed")}
+              onClick={() =>
+                openCategoryPopup(
+                  "orders",
+                  lang === "hi" ? "पैक किया ऑर्डर" : "PACKED ORDERS",
+                  "Packed"
+                )
+              }
               className="p-3.5 rounded-2xl bg-blue-50 hover:bg-blue-100 active:scale-95 border border-blue-200 text-left transition shadow-sm cursor-pointer"
             >
-              <span className="text-xl font-black text-blue-800 block leading-none">{orders.filter((o: any) => o.status === "Packed").length}</span>
-              <span className="text-[11px] font-extrabold text-blue-950 block mt-2">{lang === "hi" ? "पैक किया ऑर्डर" : "PACKED ORDER"}</span>
+              <span className="text-xl font-black text-blue-800 block leading-none">
+                {orders.filter((o: any) => o.status === "Packed").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-blue-950 block mt-2">
+                {lang === "hi" ? "पैक किया ऑर्डर" : "PACKED ORDER"}
+              </span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", lang === "hi" ? "भेजा गया ऑर्डर" : "DISPATCHED ORDERS", "Dispatched")}
+              onClick={() =>
+                openCategoryPopup(
+                  "orders",
+                  lang === "hi" ? "भेजा गया ऑर्डर" : "DISPATCHED ORDERS",
+                  "Dispatched"
+                )
+              }
               className="p-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100 active:scale-95 border border-purple-200 text-left transition shadow-sm cursor-pointer"
             >
-              <span className="text-xl font-black text-purple-800 block leading-none">{orders.filter((o: any) => o.status === "Dispatched").length}</span>
-              <span className="text-[11px] font-extrabold text-purple-950 block mt-2">{lang === "hi" ? "भेजा गया ऑर्डर" : "DISPATCHED ORDER"}</span>
+              <span className="text-xl font-black text-purple-800 block leading-none">
+                {orders.filter((o: any) => o.status === "Dispatched").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-purple-950 block mt-2">
+                {lang === "hi" ? "भेजा गया ऑर्डर" : "DISPATCHED ORDER"}
+              </span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", lang === "hi" ? "डिलीवर ऑर्डर" : "DELIVERED ORDERS", "Delivered")}
+              onClick={() =>
+                openCategoryPopup(
+                  "orders",
+                  lang === "hi" ? "डिलीवर ऑर्डर" : "DELIVERED ORDERS",
+                  "Delivered"
+                )
+              }
               className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
             >
-              <span className="text-xl font-black text-emerald-800 block leading-none">{orders.filter((o: any) => o.status === "Delivered").length}</span>
-              <span className="text-[11px] font-extrabold text-emerald-950 block mt-2">{lang === "hi" ? "डिलीवर ऑर्डर" : "DELIVERED ORDER"}</span>
+              <span className="text-xl font-black text-emerald-800 block leading-none">
+                {orders.filter((o: any) => o.status === "Delivered").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-emerald-950 block mt-2">
+                {lang === "hi" ? "डिलीवर ऑर्डर" : "DELIVERED ORDER"}
+              </span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", lang === "hi" ? "रद्द ऑर्डर" : "CANCELLED ORDERS", "Cancelled")}
+              onClick={() =>
+                openCategoryPopup(
+                  "orders",
+                  lang === "hi" ? "रद्द ऑर्डर" : "CANCELLED ORDERS",
+                  "Cancelled"
+                )
+              }
               className="p-3.5 rounded-2xl bg-red-50 hover:bg-red-100 active:scale-95 border border-red-200 text-left transition shadow-sm cursor-pointer"
             >
-              <span className="text-xl font-black text-red-700 block leading-none">{orders.filter((o: any) => o.status === "Cancelled").length}</span>
-              <span className="text-[11px] font-extrabold text-red-950 block mt-2">{lang === "hi" ? "रद्द ऑर्डर" : "CANCELLED ORDER"}</span>
+              <span className="text-xl font-black text-red-700 block leading-none">
+                {orders.filter((o: any) => o.status === "Cancelled").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-red-950 block mt-2">
+                {lang === "hi" ? "रद्द ऑर्डर" : "CANCELLED ORDER"}
+              </span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", lang === "hi" ? "वापसी ऑर्डर" : "RETURN ORDERS", "Return")}
+              onClick={() =>
+                openCategoryPopup(
+                  "orders",
+                  lang === "hi" ? "वापसी ऑर्डर" : "RETURN ORDERS",
+                  "Return"
+                )
+              }
               className="p-3.5 rounded-2xl bg-orange-50 hover:bg-orange-100 active:scale-95 border border-orange-200 text-left transition shadow-sm cursor-pointer"
             >
-              <span className="text-xl font-black text-orange-800 block leading-none">{orders.filter((o: any) => o.status === "Return").length}</span>
-              <span className="text-[11px] font-extrabold text-orange-950 block mt-2">{lang === "hi" ? "वापसी ऑर्डर" : "RETURN ORDER"}</span>
+              <span className="text-xl font-black text-orange-800 block leading-none">
+                {orders.filter((o: any) => o.status === "Return").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-orange-950 block mt-2">
+                {lang === "hi" ? "वापसी ऑर्डर" : "RETURN ORDER"}
+              </span>
             </button>
             <button
               type="button"
-              onClick={() => openCategoryPopup("orders", lang === "hi" ? "एक्सचेंज ऑर्डर" : "EXCHANGE ORDERS", "Exchange")}
+              onClick={() =>
+                openCategoryPopup(
+                  "orders",
+                  lang === "hi" ? "एक्सचेंज ऑर्डर" : "EXCHANGE ORDERS",
+                  "Exchange"
+                )
+              }
               className="p-3.5 rounded-2xl bg-yellow-50 hover:bg-yellow-100 active:scale-95 border border-yellow-300 text-left transition shadow-sm cursor-pointer"
             >
-              <span className="text-xl font-black text-yellow-800 block leading-none">{orders.filter((o: any) => o.status === "Exchange").length}</span>
-              <span className="text-[11px] font-extrabold text-yellow-950 block mt-2">{lang === "hi" ? "एक्सचेंज ऑर्डर" : "EXCHANGE ORDER"}</span>
+              <span className="text-xl font-black text-yellow-800 block leading-none">
+                {orders.filter((o: any) => o.status === "Exchange").length}
+              </span>
+              <span className="text-[11px] font-extrabold text-yellow-950 block mt-2">
+                {lang === "hi" ? "एक्सचेंज ऑर्डर" : "EXCHANGE ORDER"}
+              </span>
             </button>
           </div>
         </section>
 
         {/* 3. PAYMENT SECTION (UNCLICKABLE) */}
         <section className="space-y-2.5">
-          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">{lang === "hi" ? "पेमेंट (भुगतान)" : "PAYMENT"}</h2>
+          <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
+            {lang === "hi" ? "पेमेंट (भुगतान)" : "PAYMENT"}
+          </h2>
           <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-between select-none pointer-events-none">
             <div>
-              <p className="text-sm font-black text-slate-800">{lang === "hi" ? "वेंडर भुगतान और सेटलमेंट" : "VENDOR PAYOUT & SETTLEMENT"}</p>
-              <p className="text-xs font-semibold text-slate-400 mt-0.5">Payment settlement details will appear here soon</p>
+              <p className="text-sm font-black text-slate-800">
+                {lang === "hi" ? "वेंडर भुगतान और सेटलमेंट" : "VENDOR PAYOUT & SETTLEMENT"}
+              </p>
+              <p className="text-xs font-semibold text-slate-400 mt-0.5">
+                Payment settlement details will appear here soon
+              </p>
             </div>
             <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-500 text-[11px] font-extrabold border border-slate-200">
               COMING SOON
@@ -1408,13 +1676,13 @@ export default function VendorDashboard() {
           </div>
         </section>
 
-        {/* ADDED PRODUCTS LIST */}
         {/* FULL-SCREEN CATEGORY POPUP PAGE */}
         {activePopup && (
           <div className="fixed inset-0 z-40 bg-slate-50 overflow-y-auto">
             <div className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 py-3 shadow-xs">
               <div className="max-w-5xl mx-auto flex items-center justify-between gap-3">
                 <button
+                  type="button"
                   onClick={() => {
                     setActivePopup(null);
                     setShowAddForm(false);
@@ -1430,744 +1698,881 @@ export default function VendorDashboard() {
                 <div className="w-12" />
               </div>
             </div>
-            <div className="max-w-5xl mx-auto px-4 py-5 pb-24">
+
+            <div className="max-w-5xl mx-auto px-4 py-5 pb-24 space-y-5">
               {/* COMPLETE ADD PRODUCT FORM */}
-        {showAddForm && (
-          <div className="bg-white rounded-2xl shadow-lg border-2 border-[#D4AF37] overflow-hidden">
-            <div className="bg-[#0B192C] px-4 py-3 text-[#D4AF37] font-bold text-sm">
-              {text.formHeader}
-            </div>
-
-            <form onSubmit={handleAddProduct} className="p-4 sm:p-6 space-y-5">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    {text.nameLabel}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={text.namePh}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    {text.catLabel}
-                  </label>
-                  <select
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
-                  >
-                    <option value="Saree">Saree (साड़ी - बिना साइज़)</option>
-                    <option value="Gamcha & Lungi">Gamcha & Lungi (गमछा / लुंगी - बिना साइज़)</option>
-                    <option value="Dhoti & Dupatta">Dhoti & Dupatta (धोती / दुपट्टा - बिना साइज़)</option>
-                    <option value="Home & Bedsheet">Home & Bedsheet (चादर / पर्दे - बिना साइज़)</option>
-                    <option value="Suit & Kurti">Suit & Kurti (सूट / कुर्ती)</option>
-                    <option value="Lehenga">Lehenga (लहंगा)</option>
-                    <option value="Men Shirt & T-Shirt">Men Shirt & T-Shirt (शर्ट / टी-शर्ट)</option>
-                    <option value="Men Jeans & Trouser">Men Jeans & Trouser (जींस / पैंट)</option>
-                    <option value="Kids Wear">Kids Wear (बच्चों के कपड़े)</option>
-                <option value="Girls Jeans & Trouser">Girls Jeans & Trouser (लड़कियों के जींस / पैंट)</option>
-                <option value="Men Undergarments">Men Undergarments (मेन्स अंडरगारमेंट्स / बनियान)</option>
-                <option value="Women Undergarments">Women Undergarments (वूमेंस अंडरगारमेंट्स / ब्रा-पैंटी)</option>
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                <label className="block text-[11px] font-extrabold text-slate-700 mb-1.5">
-                  {lang === "hi" ? "दाम सेट करने का तरीका चुनें *" : "Select Pricing Mode *"}
-                </label>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    { id: "single", hi: "एक ही दाम", en: "Same Price" },
-                    { id: "color", hi: "कलर के हिसाब से", en: "By Color" },
-                    { id: "size", hi: "साइज के हिसाब से", en: "By Size" },
-                  ].map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setPricingMode(m.id as any)}
-                      className={`py-1.5 px-2 rounded-lg text-[11px] font-extrabold border transition cursor-pointer ${pricingMode === m.id ? "bg-[#0B192C] text-white border-[#0B192C]" : "bg-white text-slate-700 border-slate-300"}`}
-                    >
-                      {lang === "hi" ? m.hi : m.en}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {pricingMode === "single" && (<>
-              
-              {pricingMode === "single" && (<>
-              
-              {pricingMode === "single" && (<>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                      {text.mrpLabel}
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min="1"
-                      value={mrp}
-                      onChange={(e) => setMrp(e.target.value)}
-                      placeholder={text.mrpPh}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                    />
+              {showAddForm && (
+                <div className="bg-white rounded-2xl shadow-lg border-2 border-[#D4AF37] overflow-hidden">
+                  <div className="bg-[#0B192C] px-4 py-3 text-[#D4AF37] font-bold text-sm">
+                    {text.formHeader}
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                      {text.priceLabel}
-                    </label>
-                    <input
-                      type="number"
-                      required={pricingMode === 'single'}
-                      min="1"
-                      value={price}
-                      onChange={(e) => setPrice(e.target.value)}
-                      placeholder={text.pricePh}
-                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                    />
-                  </div></>)}</>)}</>)}
-                </div>
-              </div>
 
-              <div className="p-4 rounded-xl border-2 border-amber-300 bg-amber-50/40 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-sm font-extrabold text-[#0B192C]">
-                      {text.variantSectionTitle}
-                    </h3>
-                    <p className="text-xs text-slate-600 mt-0.5">
-                      {isFreeSizeCategory ? text.variantHintFreeSize : text.variantHintSized}
-                    </p>
-                  </div>
-                  {draftVariants.length < 6 && (
-                    <button
-                      type="button"
-                      onClick={addDraftVariant}
-                      className="px-3 py-1.5 rounded-lg bg-[#0B192C] text-[#D4AF37] text-xs font-extrabold cursor-pointer"
-                    >
-                      {text.addVariantBtn}
-                    </button>
-                  )}
-                </div>
+                  <form onSubmit={handleAddProduct} className="p-4 sm:p-6 space-y-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                          {text.nameLabel}
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder={text.namePh}
+                          className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                        />
+                      </div>
 
-                <div className="space-y-3">
-                  {draftVariants.map((dv, idx) => (
-                    <div
-                      key={dv.id}
-                      className="p-3.5 rounded-xl bg-white border border-slate-300 shadow-2xs space-y-3"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-extrabold text-[#0B192C] bg-amber-100 px-2.5 py-0.5 rounded-full">
-                          Color Variant #{idx + 1} {idx === 0 ? "(Main)" : ""}
-                        </span>
-                        {draftVariants.length > 1 && (
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                          {text.catLabel}
+                        </label>
+                        <select
+                          value={category}
+                          onChange={(e) => setCategory(e.target.value)}
+                          className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+                        >
+                          <option value="Saree">Saree (साड़ी - बिना साइज़)</option>
+                          <option value="Gamcha & Lungi">
+                            Gamcha & Lungi (गमछा / लुंगी - बिना साइज़)
+                          </option>
+                          <option value="Dhoti & Dupatta">
+                            Dhoti & Dupatta (धोती / दुपट्टा - बिना साइज़)
+                          </option>
+                          <option value="Home & Bedsheet">
+                            Home & Bedsheet (चादर / पर्दे - बिना साइज़)
+                          </option>
+                          <option value="Suit & Kurti">Suit & Kurti (सूट / कुर्ती)</option>
+                          <option value="Lehenga">Lehenga (लहंगा)</option>
+                          <option value="Men Shirt & T-Shirt">
+                            Men Shirt & T-Shirt (शर्ट / टी-शर्ट)
+                          </option>
+                          <option value="Men Jeans & Trouser">
+                            Men Jeans & Trouser (जींस / पैंट)
+                          </option>
+                          <option value="Kids Wear">Kids Wear (बच्चों के कपड़े)</option>
+                          <option value="Girls Jeans & Trouser">
+                            Girls Jeans & Trouser (लड़कियों के जींस / पैंट)
+                          </option>
+                          <option value="Men Undergarments">
+                            Men Undergarments (मेन्स अंडरगारमेंट्स / बनियान)
+                          </option>
+                          <option value="Women Undergarments">
+                            Women Undergarments (वूमेंस अंडरगारमेंट्स / ब्रा-पैंटी)
+                          </option>
+                        </select>
+                      </div>
+
+                      <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2.5">
+                        <label className="block text-[11px] font-extrabold text-slate-700">
+                          {lang === "hi"
+                            ? "दाम सेट करने का तरीका चुनें *"
+                            : "Select Pricing Mode *"}
+                        </label>
+                        <div className="grid grid-cols-3 gap-1.5">
+                          {[
+                            { id: "single", hi: "एक ही दाम", en: "Same Price" },
+                            { id: "color", hi: "कलर के हिसाब से", en: "By Color" },
+                            { id: "size", hi: "साइज के हिसाब से", en: "By Size" },
+                          ].map((m) => (
+                            <button
+                              key={m.id}
+                              type="button"
+                              onClick={() => setPricingMode(m.id as any)}
+                              className={`py-1.5 px-2 rounded-lg text-[11px] font-extrabold border transition cursor-pointer ${
+                                pricingMode === m.id
+                                  ? "bg-[#0B192C] text-white border-[#0B192C]"
+                                  : "bg-white text-slate-700 border-slate-300"
+                              }`}
+                            >
+                              {lang === "hi" ? m.hi : m.en}
+                            </button>
+                          ))}
+                        </div>
+
+                        {/* BY SIZE: Size | Selling Price rows + top '+' button */}
+                        {pricingMode === "size" && (
+                          <div className="pt-2 border-t border-slate-200 space-y-2">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] font-extrabold text-slate-800">
+                                {lang === "hi"
+                                  ? "साइज और दाम जोड़ें"
+                                  : "Size & Price Rows"}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={addSizePriceRow}
+                                aria-label="Add Size Row"
+                                className="w-7 h-7 rounded-lg bg-[#0B192C] text-[#D4AF37] font-black text-base flex items-center justify-center cursor-pointer shadow-xs"
+                              >
+                                +
+                              </button>
+                            </div>
+
+                            <div className="space-y-2">
+                              {sizePriceRows.map((row) => (
+                                <div key={row.id} className="grid grid-cols-12 gap-2 items-center">
+                                  <div className="col-span-5">
+                                    <input
+                                      type="text"
+                                      required={pricingMode === "size"}
+                                      value={row.size}
+                                      onChange={(e) =>
+                                        updateSizePriceRow(row.id, "size", e.target.value)
+                                      }
+                                      placeholder={lang === "hi" ? "साइज (28, M)" : "Size (28, M)"}
+                                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
+                                    />
+                                  </div>
+                                  <div className="col-span-5">
+                                    <input
+                                      type="number"
+                                      required={pricingMode === "size"}
+                                      min="1"
+                                      value={row.price}
+                                      onChange={(e) =>
+                                        updateSizePriceRow(row.id, "price", e.target.value)
+                                      }
+                                      placeholder={lang === "hi" ? "प्राइस ₹" : "Price ₹"}
+                                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
+                                    />
+                                  </div>
+                                  <div className="col-span-2 flex justify-end">
+                                    {sizePriceRows.length > 1 && (
+                                      <button
+                                        type="button"
+                                        onClick={() => removeSizePriceRow(row.id)}
+                                        className="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-extrabold cursor-pointer"
+                                      >
+                                        ✕
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="p-4 rounded-xl border-2 border-amber-300 bg-amber-50/40 space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-extrabold text-[#0B192C]">
+                            {text.variantSectionTitle}
+                          </h3>
+                          <p className="text-xs text-slate-600 mt-0.5">
+                            {isFreeSizeCategory
+                              ? text.variantHintFreeSize
+                              : text.variantHintSized}
+                          </p>
+                        </div>
+                        {draftVariants.length < 6 && (
                           <button
                             type="button"
-                            onClick={() => removeDraftVariant(dv.id)}
-                            className="text-xs font-bold text-red-600 cursor-pointer"
+                            onClick={addDraftVariant}
+                            className="px-3 py-1.5 rounded-lg bg-[#0B192C] text-[#D4AF37] text-xs font-extrabold cursor-pointer"
                           >
-                            ✕ Remove
+                            {text.addVariantBtn}
                           </button>
                         )}
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
-                        <div>
-                          <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                            {lang === "hi" ? `इस रंग की फ़ोटो चुनें (अधिकतम 4 फ़ोटो) * (${dv.files.length}/4)` : `Photos for this Color (Max 4) * (${dv.files.length}/4)`}
-                          </label>
-                          <div className="space-y-2">
-                            {dv.previews.length > 0 && (
-                              <div className="flex flex-wrap gap-1.5">
-                                {dv.previews.map((prevUrl, pIdx) => (
-                                  <div key={pIdx} className="relative w-12 h-14 rounded-lg overflow-hidden border border-slate-300 bg-white">
-                                    <img src={prevUrl} alt="preview" className="w-full h-full object-cover" />
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        const nf = dv.files.filter((_, x) => x !== pIdx);
-                                        const np = dv.previews.filter((_, x) => x !== pIdx);
-                                        updateDraftVariant(dv.id, { files: nf, previews: np });
-                                      }}
-                                      className="absolute top-0 right-0 bg-red-600 text-white text-[9px] w-4 h-4 flex items-center justify-center font-bold cursor-pointer"
-                                    >
-                                      ?
-                                    </button>
-                                    {pIdx === 0 && (
-                                      <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] text-amber-300 text-center font-bold">
-                                        Main
-                                      </span>
-                                    )}
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                            {dv.files.length < 4 && (
-                              <input
-                                type="file"
-                                accept="image/*"
-                                multiple
-                                required={dv.files.length === 0}
-                                onChange={(e) => {
-                                  const picked = Array.from(e.target.files || []);
-                                  if (picked.length === 0) return;
-                                  const combinedFiles = [...dv.files, ...picked].slice(0, 4);
-                                  const combinedPreviews = [
-                                    ...dv.previews,
-                                    ...picked.map((f) => URL.createObjectURL(f)),
-                                  ].slice(0, 4);
-                                  updateDraftVariant(dv.id, {
-                                    files: combinedFiles,
-                                    previews: combinedPreviews,
-                                  });
-                                  e.target.value = "";
-                                }}
-                                className="block w-full text-[11px] text-slate-700 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0B192C] file:text-[#D4AF37] cursor-pointer"
-                              />
-                            )}
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                            {text.colorNameLabel}
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={dv.colorName}
-                            onChange={(e) =>
-                              updateDraftVariant(dv.id, { colorName: e.target.value })
-                            }
-                            placeholder={text.colorNamePh}
-                            className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
-                          />
-                        <div className="mt-2"><label className="block text-[11px] font-bold text-slate-700 mb-1">{lang === "hi" ? "स्टॉक पीस (Stock Quantity) *" : "Stock Quantity (Pieces) *"}</label><input type="number" min="0" value={(dv as any).stockQty ?? "1"} onChange={(e) => updateDraftVariant(dv.id, { stockQty: e.target.value } as any)} placeholder="जैसे: 5" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold" /></div>
-
-                    
-
-
-
-                  
-                    
-                      
-                    </div>
-
-                        </div>
-
-                        {!isFreeSizeCategory ? (
-                          <div>
-                            <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                              {text.sizesInputLabel}
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={dv.sizesStr}
-                              onChange={(e) =>
-                                updateDraftVariant(dv.id, { sizesStr: e.target.value })
-                              }
-                              placeholder={text.sizesInputPh}
-                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
-                            />
-                          </div>
-                        ) : (
-                          <div className="text-xs font-bold text-emerald-700 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200">
-                            ✓ Free Size (बिना साइज़ के सीधे रंग चुनकर ऑर्डर होगा)
-
-
-
-
-
-
-
-
-              {liveDiscount > 0 && (
-                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-300 flex items-center justify-between">
-                  <span className="text-xs font-bold text-emerald-900">{text.discountLive}</span>
-                  <span className="px-3 py-1 rounded-full bg-emerald-600 text-white text-xs font-extrabold">
-                    {liveDiscount}
-                    {text.offText}
-                  </span>
-                </div>
-              )}
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 rounded-xl bg-[#0B192C] text-[#D4AF37] border border-[#D4AF37] font-extrabold text-sm shadow-md cursor-pointer"
-              >
-                {loading ? text.publishing : text.publishBtn}
-              </button>
-            </form>
-          </div>
-
-        {activeTab === "products" && activePopup?.type !== "add_product" && (
-          <div className="space-y-3">
-            <h2 className="text-base font-extrabold text-[#0B192C]">{text.addedListTitle}</h2>
-
-            {products.length === 0 ? (
-              <div className="bg-white rounded-xl p-8 text-center text-slate-500 text-sm border border-slate-200">
-                {text.noProducts}
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4">
-                {products.filter((p: any) => activePopup?.type === "deleted_products" ? Boolean(p.is_deleted) : !p.is_deleted).map((p) => {
-                  const disc = calculateDiscountPercent(p.mrp, p.price);
-                  const variants: ColorVariant[] = Array.isArray(p.variants) ? p.variants : [];
-                  const isFree = FREE_SIZE_CATEGORIES.includes(p.category);
-
-                  return (
-                    <div
-                      key={p.id}
-                      className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3"
-                    >
-                      <div className="flex gap-4">
-                        <img
-                          src={p.image_url || "/logo.jpg"}
-                          alt={p.name}
-                          className="w-20 h-24 rounded-lg object-cover border border-slate-200 flex-shrink-0"
-                        />
-
-                        <div className="flex-1 min-w-0 space-y-1.5">
-                          <div className="flex items-start justify-between gap-2">
-                            <h3 className="font-bold text-slate-900 text-sm">{p.name}</h3>
-                            <span
-                              className={`px-2 py-0.5 rounded-full text-[11px] font-bold flex-shrink-0 ${
-                                p.in_stock
-                                  ? "bg-emerald-100 text-emerald-800"
-                                  : "bg-red-100 text-red-700"
-                              }`}
-                            >
-                              {p.in_stock ? text.inStock : text.outOfStock}
-                            </span>
-                          </div>
-
-                          <p className="text-xs text-slate-500">{p.category}</p>
-
-                          {editingId === p.id ? (
-                            <div className="flex flex-wrap items-center gap-2 pt-1">
-                              <input
-                                type="number"
-                                value={editMrp}
-                                onChange={(e) => setEditMrp(e.target.value)}
-                                placeholder="MRP"
-                                className="w-20 px-2 py-1 text-xs border border-slate-300 rounded"
-                              />
-                              <input
-                                type="number"
-                                value={editPrice}
-                                onChange={(e) => setEditPrice(e.target.value)}
-                                placeholder="Price"
-                                className="w-20 px-2 py-1 text-xs border border-slate-300 rounded"
-                              />
-                              <button
-                                onClick={() => saveUpdatedPrice(p.id)}
-                                className="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                              >
-                                {text.savePrice}
-                              </button>
-                              <button
-                                onClick={() => setEditingId(null)}
-                                className="px-2 py-1 rounded bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
-                              >
-                                {text.cancel}
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-2">
-                              <span className="text-base font-extrabold text-emerald-700">₹{p.price}</span>
-                              {p.mrp && (
-                                <span className="text-xs line-through text-slate-400">₹{p.mrp}</span>
-                              )}
-                              {disc > 0 && (
-                                <span className="text-[11px] font-extrabold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">
-                                  {disc}% OFF
-                                </span>
+                      <div className="space-y-3">
+                        {draftVariants.map((dv, idx) => (
+                          <div
+                            key={dv.id}
+                            className="p-3.5 rounded-xl bg-white border border-slate-300 shadow-2xs space-y-3"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-xs font-extrabold text-[#0B192C] bg-amber-100 px-2.5 py-0.5 rounded-full">
+                                Color Variant #{idx + 1} {idx === 0 ? "(Main)" : ""}
+                              </span>
+                              {draftVariants.length > 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => removeDraftVariant(dv.id)}
+                                  className="text-xs font-bold text-red-600 cursor-pointer"
+                                >
+                                  ✕ Remove
+                                </button>
                               )}
                             </div>
-                          )}
 
-                          <div className="flex flex-wrap items-center gap-2 pt-1">
-                            <button
-                              onClick={() => toggleStock(p.id, p.in_stock)}
-                              className="px-2.5 py-1 rounded-md border border-slate-300 text-xs font-bold text-slate-700 cursor-pointer"
-                            >
-                              {p.in_stock ? text.outOfStock : text.inStock}
-                            </button>
-                            <button
-                              onClick={() => {
-                                setEditingId(p.id);
-                                setEditMrp(String(p.mrp || p.price));
-                                setEditPrice(String(p.price));
-                              }}
-                              className="px-2.5 py-1 rounded-md border border-[#0B192C] text-xs font-bold text-[#0B192C] cursor-pointer"
-                            >
-                              {text.editPrice}
-                            </button>
-                            <button
-                              onClick={() => deleteProduct(p.id)}
-                              className="px-2.5 py-1 rounded-md bg-red-50 text-red-600 text-xs font-bold cursor-pointer"
-                            >
-                              {text.deleteBtn}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-
-                      {variants.length > 0 && (
-                        <div className="pt-2 border-t border-slate-200 space-y-2">
-                          <p className="text-[11px] font-extrabold text-slate-600 uppercase">
-                            {lang === "hi"
-                              ? "रंग और साइज़ स्टॉक कंट्रोल (क्लिक करके Out of Stock करें):"
-                              : "Color & Size Stock Control:"}
-                          </p>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            {variants.map((v) => (
-                              <div
-                                key={v.id}
-                                className={`p-2.5 rounded-xl border flex items-start gap-2.5 ${
-                                  v.in_stock
-                                    ? "bg-slate-50 border-slate-200"
-                                    : "bg-red-50/60 border-red-200 opacity-75"
-                                }`}
-                              >
-                                <img
-                                  src={v.image_url}
-                                  alt={v.color_name}
-                                  className="w-11 h-14 rounded object-cover border border-slate-300 flex-shrink-0"
-                                />
-                                <div className="flex-1 min-w-0 space-y-1.5">
-                                  <div className="flex items-center justify-between gap-1">
-                                    <span className="text-xs font-extrabold text-slate-900 truncate">
-                                      {v.color_name}
-                                    </span>
-                                    <button
-                                      type="button"
-                                      onClick={() => toggleVariantColorStock(p, v.id)}
-                                      className={`px-2 py-0.5 rounded text-[10px] font-extrabold cursor-pointer ${
-                                        v.in_stock
-                                          ? "bg-emerald-600 text-white"
-                                          : "bg-red-600 text-white"
-                                      }`}
-                                    >
-                                      <span className="inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}><span onClick={() => updateVariantQty(p, v.id, -1)} className="px-1.5 bg-black/25 rounded font-black">-</span><span>{v.in_stock ? `In Stock (${typeof v.stock === "number" ? v.stock : 1})` : "Out of Stock (0)"}</span><span onClick={() => updateVariantQty(p, v.id, 1)} className="px-1.5 bg-black/25 rounded font-black">+</span></span>
-                                    </button>
-                                  </div>
-
-                                  {!isFree && Array.isArray(v.sizes) && (
-                                    <div className="flex flex-wrap gap-1">
-                                      {v.sizes.map((s) => (
-                                        <button
-                                          key={s.size}
-                                          type="button"
-                                          onClick={() =>
-                                            toggleVariantSizeStock(p, v.id, s.size)
-                                          }
-                                          className={`px-2 py-0.5 rounded text-[10px] font-extrabold border cursor-pointer ${
-                                            s.in_stock && v.in_stock
-                                              ? "bg-white text-slate-900 border-slate-400"
-                                              : "bg-slate-100 text-slate-400 border-dashed border-slate-300 line-through"
-                                          }`}
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                  {lang === "hi"
+                                    ? `इस रंग की फ़ोटो चुनें (अधिकतम 4 फ़ोटो) * (${dv.files.length}/4)`
+                                    : `Photos for this Color (Max 4) * (${dv.files.length}/4)`}
+                                </label>
+                                <div className="space-y-2">
+                                  {dv.previews.length > 0 && (
+                                    <div className="flex flex-wrap gap-1.5">
+                                      {dv.previews.map((prevUrl, pIdx) => (
+                                        <div
+                                          key={pIdx}
+                                          className="relative w-12 h-14 rounded-lg overflow-hidden border border-slate-300 bg-white"
                                         >
-                                          {s.size}
-                                        </button>
+                                          <img
+                                            src={prevUrl}
+                                            alt="preview"
+                                            className="w-full h-full object-cover"
+                                          />
+                                          <button
+                                            type="button"
+                                            onClick={() => {
+                                              const nf = dv.files.filter((_, x) => x !== pIdx);
+                                              const np = dv.previews.filter((_, x) => x !== pIdx);
+                                              updateDraftVariant(dv.id, {
+                                                files: nf,
+                                                previews: np,
+                                              });
+                                            }}
+                                            className="absolute top-0 right-0 bg-red-600 text-white text-[9px] w-4 h-4 flex items-center justify-center font-bold cursor-pointer"
+                                          >
+                                            ✕
+                                          </button>
+                                          {pIdx === 0 && (
+                                            <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] text-amber-300 text-center font-bold">
+                                              Main
+                                            </span>
+                                          )}
+                                        </div>
                                       ))}
                                     </div>
                                   )}
+                                  {dv.files.length < 4 && (
+                                    <input
+                                      type="file"
+                                      accept="image/*"
+                                      multiple
+                                      required={dv.files.length === 0}
+                                      onChange={(e) => {
+                                        const picked = Array.from(e.target.files || []);
+                                        if (picked.length === 0) return;
+                                        const combinedFiles = [...dv.files, ...picked].slice(0, 4);
+                                        const combinedPreviews = [
+                                          ...dv.previews,
+                                          ...picked.map((f) => URL.createObjectURL(f)),
+                                        ].slice(0, 4);
+                                        updateDraftVariant(dv.id, {
+                                          files: combinedFiles,
+                                          previews: combinedPreviews,
+                                        });
+                                        e.target.value = "";
+                                      }}
+                                      className="block w-full text-[11px] text-slate-700 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0B192C] file:text-[#D4AF37] cursor-pointer"
+                                    />
+                                  )}
                                 </div>
                               </div>
-                            ))}
+
+                              <div>
+                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                  {text.colorNameLabel}
+                                </label>
+                                <input
+                                  type="text"
+                                  required
+                                  value={dv.colorName}
+                                  onChange={(e) =>
+                                    updateDraftVariant(dv.id, { colorName: e.target.value })
+                                  }
+                                  placeholder={text.colorNamePh}
+                                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
+                                />
+                                <div className="mt-2">
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    {lang === "hi"
+                                      ? "स्टॉक पीस (Stock Quantity) *"
+                                      : "Stock Quantity (Pieces) *"}
+                                  </label>
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    value={dv.stockQty ?? "1"}
+                                    onChange={(e) =>
+                                      updateDraftVariant(dv.id, { stockQty: e.target.value })
+                                    }
+                                    placeholder="जैसे: 5"
+                                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
+                                  />
+                                </div>
+
+                                {pricingMode === "color" && (
+                                  <div className="mt-2">
+                                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                      {text.priceLabel}
+                                    </label>
+                                    <input
+                                      type="number"
+                                      required={pricingMode === "color"}
+                                      min="1"
+                                      value={dv.variantPrice ?? ""}
+                                      onChange={(e) =>
+                                        updateDraftVariant(dv.id, {
+                                          variantPrice: e.target.value,
+                                        })
+                                      }
+                                      placeholder={text.pricePh}
+                                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
+                                    />
+                                  </div>
+                                )}
+                              </div>
+
+                              {!isFreeSizeCategory ? (
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    {text.sizesInputLabel}
+                                  </label>
+                                  <input
+                                    type="text"
+                                    required
+                                    value={dv.sizesStr}
+                                    onChange={(e) =>
+                                      updateDraftVariant(dv.id, { sizesStr: e.target.value })
+                                    }
+                                    placeholder={text.sizesInputPh}
+                                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
+                                  />
+                                </div>
+                              ) : (
+                                <div className="text-xs font-bold text-emerald-700 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200">
+                                  ✓ Free Size (बिना साइज़ के सीधे रंग चुनकर ऑर्डर होगा)
+                                </div>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* FLIPKART / MEESHO STYLE ORDER NOTIFICATION CARDS */}
-        {activeTab === "orders" && (
-          <div className="space-y-3">
-            <h2 className="text-base font-extrabold text-[#0B192C]">{text.ordersTitle}</h2>
-
-            {orders.length === 0 ? (
-              <div className="bg-white rounded-xl p-8 text-center text-slate-500 text-sm border border-slate-200">
-                {text.noOrders}
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {orders.filter((o: any) => !activePopup?.orderStatus ? true : activePopup.orderStatus === "Pending" ? (!o.status || o.status === "Pending") : o.status === activePopup.orderStatus).map((order) => {
-                  const meta = getOrderMeta(order);
-                  const shortId = `LS-${String(order.id).slice(0, 6).toUpperCase()}`;
-
-                  return (
-                    <div
-                      key={order.id}
-                      onClick={() => {
-                        setSelectedOrder(order);
-                        setShowBillPreview(false);
-                      }}
-                      className="bg-white rounded-2xl shadow-sm hover:shadow-md border-2 border-slate-200 hover:border-[#D4AF37] p-4 transition cursor-pointer"
-                    >
-                      {/* TOP: PRODUCT PHOTO + NAME + COLOR + SIZE */}
-                      <div className="flex items-start gap-3.5">
-                        <img
-                          src={meta.photo}
-                          alt={order.product_name || order.products?.name || "Product"}
-                          className="w-20 h-24 rounded-xl object-contain border-2 border-[#D4AF37] bg-white flex-shrink-0"
-                        />
-
-                        <div className="flex-1 min-w-0 space-y-1.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-extrabold text-slate-400">
-                              #{shortId}
-                            </span>
-                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-950">
-                              {order.status || "Pending"}
-                            </span>
-                          </div>
-
-                          <h3 className="text-base font-extrabold text-slate-900 leading-snug">
-                            {order.product_name || order.products?.name || "Product"}{" "}
-                            <span className="text-amber-700">(Qty: {order.quantity})</span>
-                          </h3>
-
-                          {/* PROMINENT COLOR & SIZE BADGES */}
-                          <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                            <span className="px-2.5 py-1 rounded-lg bg-[#0B192C] text-[#D4AF37] text-xs font-extrabold">
-                              🎨 कलर: {meta.color}
-                            </span>
-                            <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-950 text-xs font-extrabold border border-emerald-300">
-                              📏 साइज़: {meta.size}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center justify-between pt-1">
-                            <span className="text-sm font-extrabold text-emerald-700">
-                              ₹{order.total_amount} • {order.payment_method || "COD"}
-                            </span>
-                            <span className="text-xs font-extrabold text-[#0B192C] underline">
-                              {text.viewOrderBtn}
-                            </span>
-                          </div>
-                        </div>
+                        ))}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
+
+                    <button
+                      type="submit"
+                      disabled={loading}
+                      className="w-full py-3 rounded-xl bg-[#0B192C] text-[#D4AF37] border border-[#D4AF37] font-extrabold text-sm shadow-md cursor-pointer"
+                    >
+                      {loading ? text.publishing : text.publishBtn}
+                    </button>
+                  </form>
+                </div>
+              )}
+
+              {/* ADDED PRODUCTS LIST */}
+              {activeTab === "products" && activePopup?.type !== "add_product" && (
+                <div className="space-y-3">
+                  <h2 className="text-base font-extrabold text-[#0B192C]">{text.addedListTitle}</h2>
+
+                  {products.length === 0 ? (
+                    <div className="bg-white rounded-xl p-8 text-center text-slate-500 text-sm border border-slate-200">
+                      {text.noProducts}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-4">
+                      {products
+                        .filter((p: any) =>
+                          activePopup?.type === "deleted_products"
+                            ? Boolean(p.is_deleted)
+                            : !p.is_deleted
+                        )
+                        .map((p) => {
+                          const variants: ColorVariant[] = Array.isArray(p.variants)
+                            ? p.variants
+                            : [];
+                          const isFree = FREE_SIZE_CATEGORIES.includes(p.category);
+
+                          return (
+                            <div
+                              key={p.id}
+                              className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3"
+                            >
+                              <div className="flex gap-4">
+                                <img
+                                  src={p.image_url || "/logo.jpg"}
+                                  alt={p.name}
+                                  className="w-20 h-24 rounded-lg object-cover border border-slate-200 flex-shrink-0"
+                                />
+
+                                <div className="flex-1 min-w-0 space-y-1.5">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <h3 className="font-bold text-slate-900 text-sm">{p.name}</h3>
+                                    <span
+                                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold flex-shrink-0 ${
+                                        p.in_stock
+                                          ? "bg-emerald-100 text-emerald-800"
+                                          : "bg-red-100 text-red-700"
+                                      }`}
+                                    >
+                                      {p.in_stock ? text.inStock : text.outOfStock}
+                                    </span>
+                                  </div>
+
+                                  <p className="text-xs text-slate-500">{p.category}</p>
+
+                                  {editingId === p.id ? (
+                                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                                      <input
+                                        type="number"
+                                        value={editPrice}
+                                        onChange={(e) => setEditPrice(e.target.value)}
+                                        placeholder="Price"
+                                        className="w-24 px-2 py-1 text-xs border border-slate-300 rounded"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => saveUpdatedPrice(p.id)}
+                                        className="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold cursor-pointer"
+                                      >
+                                        {text.savePrice}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => setEditingId(null)}
+                                        className="px-2 py-1 rounded bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                                      >
+                                        {text.cancel}
+                                      </button>
+                                    </div>
+                                  ) : (
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-base font-extrabold text-emerald-700">
+                                        ₹{p.price}
+                                      </span>
+                                    </div>
+                                  )}
+
+                                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => toggleStock(p.id, p.in_stock)}
+                                      className="px-2.5 py-1 rounded-md border border-slate-300 text-xs font-bold text-slate-700 cursor-pointer"
+                                    >
+                                      {p.in_stock ? text.outOfStock : text.inStock}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingId(p.id);
+                                        setEditPrice(String(p.price));
+                                      }}
+                                      className="px-2.5 py-1 rounded-md border border-[#0B192C] text-xs font-bold text-[#0B192C] cursor-pointer"
+                                    >
+                                      {text.editPrice}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => deleteProduct(p.id)}
+                                      className="px-2.5 py-1 rounded-md bg-red-50 text-red-600 text-xs font-bold cursor-pointer"
+                                    >
+                                      {text.deleteBtn}
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+
+                              {variants.length > 0 && (
+                                <div className="pt-2 border-t border-slate-200 space-y-2">
+                                  <p className="text-[11px] font-extrabold text-slate-600 uppercase">
+                                    {lang === "hi"
+                                      ? "रंग और साइज़ स्टॉक कंट्रोल (क्लिक करके Out of Stock करें):"
+                                      : "Color & Size Stock Control:"}
+                                  </p>
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                    {variants.map((v) => (
+                                      <div
+                                        key={v.id}
+                                        className={`p-2.5 rounded-xl border flex items-start gap-2.5 ${
+                                          v.in_stock
+                                            ? "bg-slate-50 border-slate-200"
+                                            : "bg-red-50/60 border-red-200 opacity-75"
+                                        }`}
+                                      >
+                                        <img
+                                          src={v.image_url}
+                                          alt={v.color_name}
+                                          className="w-11 h-14 rounded object-cover border border-slate-300 flex-shrink-0"
+                                        />
+                                        <div className="flex-1 min-w-0 space-y-1.5">
+                                          <div className="flex items-center justify-between gap-1">
+                                            <span className="text-xs font-extrabold text-slate-900 truncate">
+                                              {v.color_name}
+                                            </span>
+                                            <button
+                                              type="button"
+                                              onClick={() => toggleVariantColorStock(p, v.id)}
+                                              className={`px-2 py-0.5 rounded text-[10px] font-extrabold cursor-pointer ${
+                                                v.in_stock
+                                                  ? "bg-emerald-600 text-white"
+                                                  : "bg-red-600 text-white"
+                                              }`}
+                                            >
+                                              <span
+                                                className="inline-flex items-center gap-1.5"
+                                                onClick={(e) => e.stopPropagation()}
+                                              >
+                                                <span
+                                                  onClick={() => updateVariantQty(p, v.id, -1)}
+                                                  className="px-1.5 bg-black/25 rounded font-black"
+                                                >
+                                                  -
+                                                </span>
+                                                <span>
+                                                  {v.in_stock
+                                                    ? `In Stock (${typeof v.stock === "number" ? v.stock : 1})`
+                                                    : "Out of Stock (0)"}
+                                                </span>
+                                                <span
+                                                  onClick={() => updateVariantQty(p, v.id, 1)}
+                                                  className="px-1.5 bg-black/25 rounded font-black"
+                                                >
+                                                  +
+                                                </span>
+                                              </span>
+                                            </button>
+                                          </div>
+
+                                          {!isFree && Array.isArray(v.sizes) && (
+                                            <div className="flex flex-wrap gap-1">
+                                              {v.sizes.map((s) => (
+                                                <button
+                                                  key={s.size}
+                                                  type="button"
+                                                  onClick={() =>
+                                                    toggleVariantSizeStock(p, v.id, s.size)
+                                                  }
+                                                  className={`px-2 py-0.5 rounded text-[10px] font-extrabold border cursor-pointer ${
+                                                    s.in_stock && v.in_stock
+                                                      ? "bg-white text-slate-900 border-slate-400"
+                                                      : "bg-slate-100 text-slate-400 border-dashed border-slate-300 line-through"
+                                                  }`}
+                                                >
+                                                  {s.size}
+                                                </button>
+                                              ))}
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* ORDER NOTIFICATION CARDS */}
+              {activeTab === "orders" && (
+                <div className="space-y-3">
+                  <h2 className="text-base font-extrabold text-[#0B192C]">{text.ordersTitle}</h2>
+
+                  {orders.length === 0 ? (
+                    <div className="bg-white rounded-xl p-8 text-center text-slate-500 text-sm border border-slate-200">
+                      {text.noOrders}
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {orders
+                        .filter((o: any) =>
+                          !activePopup?.orderStatus
+                            ? true
+                            : activePopup.orderStatus === "Pending"
+                            ? !o.status || o.status === "Pending"
+                            : o.status === activePopup.orderStatus
+                        )
+                        .map((order) => {
+                          const meta = getOrderMeta(order);
+                          const shortId = `LS-${String(order.id).slice(0, 6).toUpperCase()}`;
+
+                          return (
+                            <div
+                              key={order.id}
+                              onClick={() => {
+                                setSelectedOrder(order);
+                                setShowBillPreview(false);
+                              }}
+                              className="bg-white rounded-2xl shadow-sm hover:shadow-md border-2 border-slate-200 hover:border-[#D4AF37] p-4 transition cursor-pointer"
+                            >
+                              <div className="flex items-start gap-3.5">
+                                <img
+                                  src={meta.photo}
+                                  alt={order.product_name || order.products?.name || "Product"}
+                                  className="w-20 h-24 rounded-xl object-contain border-2 border-[#D4AF37] bg-white flex-shrink-0"
+                                />
+
+                                <div className="flex-1 min-w-0 space-y-1.5">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[11px] font-extrabold text-slate-400">
+                                      #{shortId}
+                                    </span>
+                                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-950">
+                                      {order.status || "Pending"}
+                                    </span>
+                                  </div>
+
+                                  <h3 className="text-base font-extrabold text-slate-900 leading-snug">
+                                    {order.product_name || order.products?.name || "Product"}{" "}
+                                    <span className="text-amber-700">(Qty: {order.quantity})</span>
+                                  </h3>
+
+                                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                    <span className="px-2.5 py-1 rounded-lg bg-[#0B192C] text-[#D4AF37] text-xs font-extrabold">
+                                      🎨 कलर: {meta.color}
+                                    </span>
+                                    <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-950 text-xs font-extrabold border border-emerald-300">
+                                      📏 साइज़: {meta.size}
+                                    </span>
+                                  </div>
+
+                                  <div className="flex items-center justify-between pt-1">
+                                    <span className="text-sm font-extrabold text-emerald-700">
+                                      ₹{order.total_amount} • {order.payment_method || "COD"}
+                                    </span>
+                                    <span className="text-xs font-extrabold text-[#0B192C] underline">
+                                      {text.viewOrderBtn}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}
       </main>
 
-      {/* ORDER DETAIL & MEESHO/FLIPKART BILL + SHIPPING LABEL MODAL */}
-      {selectedOrder && (() => {
-        const meta = getOrderMeta(selectedOrder);
-        const shortOrderId = `LS-${String(selectedOrder.id).slice(0, 8).toUpperCase()}`;
-        const orderDate = selectedOrder.created_at
-          ? new Date(selectedOrder.created_at).toLocaleString("en-IN", {
-              day: "2-digit",
-              month: "short",
-              year: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            })
-          : "";
+      {/* ORDER DETAIL & SHIPPING LABEL + INVOICE MODAL */}
+      {selectedOrder &&
+        (() => {
+          const meta = getOrderMeta(selectedOrder);
+          const shortOrderId = `LS-${String(selectedOrder.id).slice(0, 8).toUpperCase()}`;
+          const orderDate = selectedOrder.created_at
+            ? new Date(selectedOrder.created_at).toLocaleString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })
+            : "";
 
-        return (
-          <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl border-2 border-[#D4AF37]">
-              {/* Modal Top Bar */}
-              <div className="bg-[#0B192C] text-white px-5 py-3.5 flex items-center justify-between sticky top-0 z-10">
-                <div>
-                  <span className="text-xs text-[#D4AF37] font-bold">
-                    Order ID: {shortOrderId}
-                  </span>
-                  <h3 className="text-base font-extrabold">
-                    {lang === "hi" ? "ऑर्डर विवरण और शिपिंग बिल" : "Order Details & Shipping Bill"}
-                  </h3>
-                </div>
-                <button
-                  onClick={() => setSelectedOrder(null)}
-                  className="w-8 h-8 rounded-full bg-white/15 text-white font-extrabold cursor-pointer"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="p-5 space-y-4">
-                {/* 1. ORDERED PRODUCT + COLOR + SIZE */}
-                <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-300 flex gap-3.5 items-center">
-                  <img
-                    src={meta.photo}
-                    alt="Selected Variant"
-                    className="w-20 h-24 rounded-xl object-contain bg-white border-2 border-[#0B192C] flex-shrink-0"
-                  />
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-bold text-slate-500">{orderDate}</p>
-                    <h4 className="text-base font-extrabold text-slate-900">
-                      {selectedOrder.product_name || selectedOrder.products?.name || "Product"} (x{selectedOrder.quantity})
-                    </h4>
-                    <div className="flex flex-wrap gap-1.5">
-                      <span className="px-2.5 py-0.5 rounded-md bg-[#0B192C] text-[#D4AF37] text-xs font-extrabold">
-                        🎨 Color: {meta.color}
-                      </span>
-                      <span className="px-2.5 py-0.5 rounded-md bg-emerald-600 text-white text-xs font-extrabold">
-                        📏 Size: {meta.size}
-                      </span>
-                    </div>
-                    <p className="text-sm font-extrabold text-emerald-800">
-                      कुल राशि: ₹{selectedOrder.total_amount} ({selectedOrder.payment_method || "COD"})
-                    </p>
+          return (
+            <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+              <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl border-2 border-[#D4AF37]">
+                <div className="bg-[#0B192C] text-white px-5 py-3.5 flex items-center justify-between sticky top-0 z-10">
+                  <div>
+                    <span className="text-xs text-[#D4AF37] font-bold">
+                      Order ID: {shortOrderId}
+                    </span>
+                    <h3 className="text-base font-extrabold">
+                      {lang === "hi"
+                        ? "ऑर्डर विवरण और शिपिंग बिल"
+                        : "Order Details & Shipping Bill"}
+                    </h3>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedOrder(null)}
+                    className="w-8 h-8 rounded-full bg-white/15 text-white font-extrabold cursor-pointer"
+                  >
+                    ✕
+                  </button>
                 </div>
 
-                {/* 2. CUSTOMER DETAILS */}
-                <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
-                  <div className="text-[11px] font-extrabold uppercase text-slate-500">
-                    👤 {lang === "hi" ? "ग्राहक की जानकारी (Customer Details)" : "Customer Details"}
-                  </div>
-                  <p className="text-sm font-extrabold text-slate-900">
-                    {selectedOrder.customer_name}
-                  </p>
-                  <p className="font-bold text-slate-800">
-                    📞 मोबाइल: +91 {selectedOrder.customer_phone}
-                  </p>
-                  <p className="text-slate-700 leading-relaxed">
-                    📍 पता: {meta.cleanAddress} — <strong>Pincode: {selectedOrder.pincode}</strong>
-                  </p>
-                </div>
-
-                {/* 3. GENERATE / PRINT MEESHO-STYLE BILL & SHIPPING LABEL */}
-                <div className="space-y-2.5">
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => setShowBillPreview(!showBillPreview)}
-                      className="py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0B192C] border border-amber-400 text-xs font-extrabold cursor-pointer"
-                    >
-                      🧾 {showBillPreview ? "बिल छुपाएँ" : "बिल / लेबल देखें"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handlePrintShippingLabel(selectedOrder)}
-                      className="py-2.5 px-3 rounded-xl bg-[#0B192C] hover:bg-[#13294B] text-[#D4AF37] border border-[#D4AF37] text-xs font-extrabold cursor-pointer shadow-sm"
-                    >
-                      🖨️ प्रिंट / PDF बिल निकालें
-                    </button>
-                  </div>
-
-                  {/* IN-APP SHIPPING LABEL & INVOICE PREVIEW */}
-                  {showBillPreview && (
-                    <div className="p-4 rounded-xl border-2 border-slate-900 bg-white space-y-2.5 text-xs shadow-inner">
-                      <div className="flex items-center justify-between border-b-2 border-slate-900 pb-2">
-                        <div>
-                          <div className="text-base font-black tracking-wide text-slate-900">
-                            LERWA STORE
-                          </div>
-                          <div className="text-[10px] text-slate-600">
-                            Invoice & Shipping Label • {shortOrderId}
-                          </div>
-                        </div>
-                        <span className="px-2.5 py-1 border-2 border-slate-900 font-black text-xs">
-                          {(selectedOrder.payment_method || "COD").includes("COD")
-                            ? `COD: ₹${selectedOrder.total_amount}`
-                            : "PREPAID"}
+                <div className="p-5 space-y-4">
+                  <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-300 flex gap-3.5 items-center">
+                    <img
+                      src={meta.photo}
+                      alt="Selected Variant"
+                      className="w-20 h-24 rounded-xl object-contain bg-white border-2 border-[#0B192C] flex-shrink-0"
+                    />
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-bold text-slate-500">{orderDate}</p>
+                      <h4 className="text-base font-extrabold text-slate-900">
+                        {selectedOrder.product_name || selectedOrder.products?.name || "Product"}{" "}
+                        (x{selectedOrder.quantity})
+                      </h4>
+                      <div className="flex flex-wrap gap-1.5">
+                        <span className="px-2.5 py-0.5 rounded-md bg-[#0B192C] text-[#D4AF37] text-xs font-extrabold">
+                          🎨 Color: {meta.color}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-md bg-emerald-600 text-white text-xs font-extrabold">
+                          📏 Size: {meta.size}
                         </span>
                       </div>
-
-                      <div className="border-b border-dashed border-slate-400 pb-2 space-y-0.5">
-                        <div className="text-[10px] font-extrabold uppercase text-slate-500">
-                          Deliver To:
-                        </div>
-                        <div className="font-extrabold text-sm">{selectedOrder.customer_name}</div>
-                        <div>Mobile: +91 {selectedOrder.customer_phone}</div>
-                        <div>
-                          {meta.cleanAddress} — <strong>PIN: {selectedOrder.pincode}</strong>
-                        </div>
-                      </div>
-
-                      <div className="border-b border-dashed border-slate-400 pb-2">
-                        <div className="text-[10px] font-extrabold uppercase text-slate-500">
-                          Sold By:
-                        </div>
-                        <div className="font-bold">{vendor?.shop_name}</div>
-                      </div>
-
-                      <table className="w-full border-collapse border border-slate-800 text-[11px]">
-                        <thead>
-                          <tr className="bg-slate-100">
-                            <th className="border border-slate-800 p-1.5 text-left">Product</th>
-                            <th className="border border-slate-800 p-1.5 text-left">Color / Size</th>
-                            <th className="border border-slate-800 p-1.5 text-center">Qty</th>
-                            <th className="border border-slate-800 p-1.5 text-right">Total</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          <tr>
-                            <td className="border border-slate-800 p-1.5 font-bold">
-                              {selectedOrder.product_name || selectedOrder.products?.name || "Product"}
-                            </td>
-                            <td className="border border-slate-800 p-1.5">
-                              {meta.color} / <strong>{meta.size}</strong>
-                            </td>
-                            <td className="border border-slate-800 p-1.5 text-center">
-                              {selectedOrder.quantity}
-                            </td>
-                            <td className="border border-slate-800 p-1.5 text-right font-extrabold">
-                              ₹{selectedOrder.total_amount}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>                      <div className="mt-3 pt-2.5 border-t border-dashed border-slate-400 flex items-center justify-between gap-3 bg-slate-50 p-2 rounded-lg"><div className="text-left"><div className="text-[10px] font-black uppercase tracking-wider text-slate-900">Lerwa Delivery Secure QR</div><div className="text-[9px] text-slate-600 mt-0.5">Unique Order Verification Code (Only scans inside Lerwa Delivery App)</div></div><img src={getSecureDeliveryQrUrl(selectedOrder)} alt="Secure QR" className="w-16 h-16 border border-slate-900 rounded bg-white p-0.5 flex-shrink-0" /></div>
+                      <p className="text-sm font-extrabold text-emerald-800">
+                        कुल राशि: ₹{selectedOrder.total_amount} ({selectedOrder.payment_method || "COD"})
+                      </p>
                     </div>
-                  )}
-                </div>
+                  </div>
 
-                {/* 4. ORDER STATUS ACTION BUTTONS */}
-                <div className="pt-2 border-t border-slate-200 flex gap-2.5">
-                  <button
-                    onClick={() => updateOrderStatus(selectedOrder.id, "Packed")}
-                    disabled={
-                      selectedOrder.status === "Packed" ||
-                      selectedOrder.status === "Dispatched" ||
-                      selectedOrder.status === "Delivered"
-                    }
-                    className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold cursor-pointer disabled:opacity-40"
-                  >
-                    {text.markPacked}
-                  </button>
-                  <button
-                    onClick={() => updateOrderStatus(selectedOrder.id, "Dispatched")}
-                    disabled={
-                      selectedOrder.status === "Dispatched" ||
-                      selectedOrder.status === "Delivered"
-                    }
-                    className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer disabled:opacity-40"
-                  >
-                    {text.markDispatched}
-                  </button>
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
+                    <div className="text-[11px] font-extrabold uppercase text-slate-500">
+                      👤{" "}
+                      {lang === "hi"
+                        ? "ग्राहक की जानकारी (Customer Details)"
+                        : "Customer Details"}
+                    </div>
+                    <p className="text-sm font-extrabold text-slate-900">
+                      {selectedOrder.customer_name}
+                    </p>
+                    <p className="font-bold text-slate-800">
+                      📞 मोबाइल: +91 {selectedOrder.customer_phone}
+                    </p>
+                    <p className="text-slate-700 leading-relaxed">
+                      📍 पता: {meta.cleanAddress} —{" "}
+                      <strong>Pincode: {selectedOrder.pincode}</strong>
+                    </p>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowBillPreview(!showBillPreview)}
+                        className="py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0B192C] border border-amber-400 text-xs font-extrabold cursor-pointer"
+                      >
+                        🧾 {showBillPreview ? "बिल छुपाएँ" : "बिल / लेबल देखें"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handlePrintShippingLabel(selectedOrder)}
+                        className="py-2.5 px-3 rounded-xl bg-[#0B192C] hover:bg-[#13294B] text-[#D4AF37] border border-[#D4AF37] text-xs font-extrabold cursor-pointer shadow-sm"
+                      >
+                        🖨️ प्रिंट / PDF बिल निकालें
+                      </button>
+                    </div>
+
+                    {showBillPreview && (
+                      <div className="p-4 rounded-xl border-2 border-slate-900 bg-white space-y-2.5 text-xs shadow-inner">
+                        <div className="flex items-center justify-between border-b-2 border-slate-900 pb-2">
+                          <div>
+                            <div className="text-base font-black tracking-wide text-slate-900">
+                              LERWA STORE
+                            </div>
+                            <div className="text-[10px] text-slate-600">
+                              Invoice & Shipping Label • {shortOrderId}
+                            </div>
+                          </div>
+                          <span className="px-2.5 py-1 border-2 border-slate-900 font-black text-xs">
+                            {(selectedOrder.payment_method || "COD").includes("COD")
+                              ? `COD: ₹${selectedOrder.total_amount}`
+                              : "PREPAID"}
+                          </span>
+                        </div>
+
+                        <div className="border-b border-dashed border-slate-400 pb-2 space-y-0.5">
+                          <div className="text-[10px] font-extrabold uppercase text-slate-500">
+                            Deliver To:
+                          </div>
+                          <div className="font-extrabold text-sm">
+                            {selectedOrder.customer_name}
+                          </div>
+                          <div>Mobile: +91 {selectedOrder.customer_phone}</div>
+                          <div>
+                            {meta.cleanAddress} — <strong>PIN: {selectedOrder.pincode}</strong>
+                          </div>
+                        </div>
+
+                        <div className="border-b border-dashed border-slate-400 pb-2">
+                          <div className="text-[10px] font-extrabold uppercase text-slate-500">
+                            Sold By:
+                          </div>
+                          <div className="font-bold">{vendor?.shop_name}</div>
+                        </div>
+
+                        <table className="w-full border-collapse border border-slate-800 text-[11px]">
+                          <thead>
+                            <tr className="bg-slate-100">
+                              <th className="border border-slate-800 p-1.5 text-left">Product</th>
+                              <th className="border border-slate-800 p-1.5 text-left">
+                                Color / Size
+                              </th>
+                              <th className="border border-slate-800 p-1.5 text-center">Qty</th>
+                              <th className="border border-slate-800 p-1.5 text-right">Total</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td className="border border-slate-800 p-1.5 font-bold">
+                                {selectedOrder.product_name ||
+                                  selectedOrder.products?.name ||
+                                  "Product"}
+                              </td>
+                              <td className="border border-slate-800 p-1.5">
+                                {meta.color} / <strong>{meta.size}</strong>
+                              </td>
+                              <td className="border border-slate-800 p-1.5 text-center">
+                                {selectedOrder.quantity}
+                              </td>
+                              <td className="border border-slate-800 p-1.5 text-right font-extrabold">
+                                ₹{selectedOrder.total_amount}
+                              </td>
+                            </tr>
+                          </tbody>
+                        </table>
+
+                        <div className="mt-3 pt-2.5 border-t border-dashed border-slate-400 flex items-center justify-between gap-3 bg-slate-50 p-2 rounded-lg">
+                          <div className="text-left">
+                            <div className="text-[10px] font-black uppercase tracking-wider text-slate-900">
+                              Lerwa Delivery Secure QR
+                            </div>
+                            <div className="text-[9px] text-slate-600 mt-0.5">
+                              Unique Order Verification Code (Only scans inside Lerwa Delivery App)
+                            </div>
+                          </div>
+                          <img
+                            src={getSecureDeliveryQrUrl(selectedOrder)}
+                            alt="Secure QR"
+                            className="w-16 h-16 border border-slate-900 rounded bg-white p-0.5 flex-shrink-0"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-2 border-t border-slate-200 flex gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => updateOrderStatus(selectedOrder.id, "Packed")}
+                      disabled={
+                        selectedOrder.status === "Packed" ||
+                        selectedOrder.status === "Dispatched" ||
+                        selectedOrder.status === "Delivered"
+                      }
+                      className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold cursor-pointer disabled:opacity-40"
+                    >
+                      {text.markPacked}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => updateOrderStatus(selectedOrder.id, "Dispatched")}
+                      disabled={
+                        selectedOrder.status === "Dispatched" ||
+                        selectedOrder.status === "Delivered"
+                      }
+                      className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer disabled:opacity-40"
+                    >
+                      {text.markDispatched}
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        );
-      })()}
+          );
+        })()}
     </div>
   );
 }
