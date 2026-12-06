@@ -1698,7 +1698,7 @@ export default function VendorDashboard() {
                                 type="file"
                                 accept="image/*"
                                 multiple
-                                required={pricingMode === 'single'}={dv.files.length === 0}
+                                required={dv.files.length === 0}
                                 onChange={(e) => {
                                   const picked = Array.from(e.target.files || []);
                                   if (picked.length === 0) return;
@@ -2281,6 +2281,7 @@ export default function VendorDashboard() {
     </div>
   );
 }
+
 
 
 
