@@ -176,6 +176,9 @@ interface DraftVariant {
   variantMrp?: string;
   variantPrice?: string;
   sizePrices?: Record<string, { mrp?: string; price?: string }>;
+  variantMrp?: string;
+  variantPrice?: string;
+  sizePrices?: Record<string, { mrp?: string; price?: string }>;
   files: File[];
   previews: string[];
 }
@@ -409,8 +412,9 @@ export default function VendorDashboard() {
   const [mrp, setMrp] = useState("");
   const [price, setPrice] = useState("");
   const [pricingMode, setPricingMode] = useState<"single" | "color" | "size">("single");
+  const [pricingMode, setPricingMode] = useState<"single" | "color" | "size">("single");
   const [draftVariants, setDraftVariants] = useState<DraftVariant[]>([
-    { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] },
+    { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] },
   ]);
 
   // Inline Edit Price states
@@ -649,7 +653,7 @@ export default function VendorDashboard() {
       {
         id: `v_${Date.now()}`,
         colorName: "", stockQty: "1",
-        sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {},
+        sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, variantMrp: "", variantPrice: "", sizePrices: {},
         files: [],
         previews: [],
       },
@@ -777,6 +781,24 @@ export default function VendorDashboard() {
           });
           return { mode: pricingMode, colors, sizes };
         })(),
+        variant_pricing: (() => {
+          const colors: Record<string, { mrp: number; price: number }> = {};
+          const sizes: Record<string, { mrp: number; price: number }> = {};
+          draftVariants.forEach((v: any, idx: number) => {
+            const cKey = (v.colorName || `Color ${idx + 1}`).trim();
+            if (pricingMode === "color" && Number(v.variantPrice) > 0) {
+              colors[cKey] = { mrp: Number(v.variantMrp) || Number(v.variantPrice), price: Number(v.variantPrice) };
+            }
+            if (pricingMode === "size" && v.sizePrices) {
+              Object.entries(v.sizePrices).forEach(([sz, sp]: [string, any]) => {
+                if (sz.trim() && Number(sp?.price) > 0) {
+                  sizes[sz.trim()] = { mrp: Number(sp.mrp) || Number(sp.price), price: Number(sp.price) };
+                }
+              });
+            }
+          });
+          return { mode: pricingMode, colors, sizes };
+        })(),
         size_prices: (() => {
           const sp: Record<string, number> = {};
           for (const v of draftVariants) {
@@ -808,8 +830,9 @@ export default function VendorDashboard() {
       setMrp("");
       setPrice("");
       setPricingMode("single");
+      setPricingMode("single");
       setDraftVariants([
-        { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] },
+        { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] },
       ]);
       setShowAddForm(false);
       fetchVendorData(vendor.id);
@@ -1499,6 +1522,28 @@ export default function VendorDashboard() {
                 </div>
               </div>
               {pricingMode === "single" && (<>
+              <div className="col-span-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+                <label className="block text-[11px] font-extrabold text-slate-700 mb-1.5">
+                  {lang === "hi" ? "दाम सेट करने का तरीका चुनें *" : "Select Pricing Mode *"}
+                </label>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { id: "single", hi: "एक ही दाम", en: "Same Price" },
+                    { id: "color", hi: "कलर के हिसाब से", en: "By Color" },
+                    { id: "size", hi: "साइज के हिसाब से", en: "By Size" },
+                  ].map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setPricingMode(m.id as any)}
+                      className={`py-1.5 px-2 rounded-lg text-[11px] font-extrabold border transition cursor-pointer ${pricingMode === m.id ? "bg-[#0B192C] text-white border-[#0B192C]" : "bg-white text-slate-700 border-slate-300"}`}
+                    >
+                      {lang === "hi" ? m.hi : m.en}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {pricingMode === "single" && (<>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                       {text.mrpLabel}
@@ -1526,7 +1571,7 @@ export default function VendorDashboard() {
                       placeholder={text.pricePh}
                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
                     />
-                  </div></>)}
+                  </div></>)}</>)}
                 </div>
               </div>
 
@@ -1644,6 +1689,18 @@ export default function VendorDashboard() {
                             className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
                           />
                         <div className="mt-2"><label className="block text-[11px] font-bold text-slate-700 mb-1">{lang === "hi" ? "स्टॉक पीस (Stock Quantity) *" : "Stock Quantity (Pieces) *"}</label><input type="number" min="0" value={(dv as any).stockQty ?? "1"} onChange={(e) => updateDraftVariant(dv.id, { stockQty: e.target.value } as any)} placeholder="जैसे: 5" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold" /></div>
+                  {pricingMode === "color" && (
+                    <div className="mt-2 grid grid-cols-2 gap-2 bg-amber-50/70 p-2 rounded-lg border border-amber-200">
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-700 mb-0.5">{lang === "hi" ? "इस कलर का MRP *" : "Color MRP *"}</label>
+                        <input type="number" min="1" required value={(dv as any).variantMrp || ""} onChange={(e) => updateDraftVariant(dv.id, { variantMrp: e.target.value } as any)} placeholder="₹ MRP" className="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs font-bold bg-white" />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold text-slate-700 mb-0.5">{lang === "hi" ? "बेचने का दाम *" : "Selling Price *"}</label>
+                        <input type="number" min="1" required value={(dv as any).variantPrice || ""} onChange={(e) => updateDraftVariant(dv.id, { variantPrice: e.target.value } as any)} placeholder="₹ Price" className="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs font-bold bg-white" />
+                      </div>
+                    </div>
+                  )}
                   {pricingMode === "color" && (
                     <div className="mt-2 grid grid-cols-2 gap-2 bg-amber-50/70 p-2 rounded-lg border border-amber-200">
                       <div>
