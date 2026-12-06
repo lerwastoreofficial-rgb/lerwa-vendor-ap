@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "../lib/supabase";
 
@@ -37,57 +37,57 @@ const FREE_SIZE_CATEGORIES = [
 const T = {
   hi: {
     brandSub: "Seller & Vendor Portal",
-    loginTitle: "वेंडर लॉगिन",
-    loginSub: "केवल Lerwa Store द्वारा रजिस्टर्ड दुकानदार लॉगिन करें",
-    phoneLabel: "मोबाइल नंबर",
-    phonePh: "रजिस्टर्ड 10 अंकों का मोबाइल नंबर",
-    passLabel: "पासवर्ड",
-    passPh: "अपना पासवर्ड डालें",
-    loginBtn: "लॉगिन करें",
-    loggingIn: "जाँच हो रही है...",
-    invalidCred: "मोबाइल नंबर या पासवर्ड गलत है! कृपया सही जानकारी डालें या एडमिन से संपर्क करें।",
-    logout: "लॉगआउट",
-    tabProducts: "मेरे कपड़े (Products)",
-    tabOrders: "ऑर्डर (Orders)",
-    addProductBtn: "+ नया कपड़ा जोड़ें (Add Product)",
-    closeFormBtn: "फॉर्म बंद करें",
-    formHeader: "नया कपड़ा लिस्ट करें (हर रंग की फ़ोटो और साइज़-स्टॉक के साथ)",
-    nameLabel: "कपड़े का नाम (लंबाई-चौड़ाई सहित लिख सकते हैं) *",
-    namePh: "जैसे: बनारसी सिल्क साड़ी (5.5m) या Men Slim Fit Jeans",
-    catLabel: "कैटेगरी *",
-    mrpLabel: "MRP (असली दाम ₹) *",
-    mrpPh: "जैसे: 1299",
-    priceLabel: "Selling Price (बेचने का दाम ₹) *",
-    pricePh: "जैसे: 799",
-    variantSectionTitle: "रंग और फ़ोटो जोड़ें (Color Variants) *",
-    variantHintFreeSize: "साड़ी/गमछा/लुंगी में हर रंग की फ़ोटो और नाम डालें — ग्राहक जिस थंबनेल पर क्लिक करेगा वही ऑर्डर होगा।",
-    variantHintSized: "जींस/शर्ट/बच्चों के कपड़ों में हर रंग की फ़ोटो, नाम और साइज़ (जैसे: 28, 30, 32 या S, M, L) लिखें।",
-    addVariantBtn: "+ एक और रंग जोड़ें",
-    colorNameLabel: "रंग का नाम *",
-    colorNamePh: "जैसे: Turquoise Blue, Dark Black, Maroon...",
-    sizesInputLabel: "उपलब्ध साइज़ (कॉमा लगाकर लिखें) *",
-    sizesInputPh: "जैसे: 28, 30, 32, 34 या S, M, L, XL",
-    photoLabel: "इस रंग की फ़ोटो चुनें *",
-    discountLive: "कस्टमर ऐप में दिखेगा:",
+    loginTitle: "????? ?????",
+    loginSub: "???? Lerwa Store ?????? ????????? ???????? ????? ????",
+    phoneLabel: "?????? ????",
+    phonePh: "????????? 10 ????? ?? ?????? ????",
+    passLabel: "???????",
+    passPh: "???? ??????? ?????",
+    loginBtn: "????? ????",
+    loggingIn: "???? ?? ??? ??...",
+    invalidCred: "?????? ???? ?? ??????? ??? ??! ????? ??? ??????? ????? ?? ????? ?? ?????? ?????",
+    logout: "??????",
+    tabProducts: "???? ????? (Products)",
+    tabOrders: "????? (Orders)",
+    addProductBtn: "+ ??? ????? ?????? (Add Product)",
+    closeFormBtn: "????? ??? ????",
+    formHeader: "??? ????? ????? ???? (?? ??? ?? ????? ?? ?????-????? ?? ???)",
+    nameLabel: "????? ?? ??? (?????-?????? ???? ??? ???? ???) *",
+    namePh: "????: ?????? ????? ????? (5.5m) ?? Men Slim Fit Jeans",
+    catLabel: "??????? *",
+    mrpLabel: "MRP (???? ??? ?) *",
+    mrpPh: "????: 1299",
+    priceLabel: "Selling Price (????? ?? ??? ?) *",
+    pricePh: "????: 799",
+    variantSectionTitle: "??? ?? ????? ?????? (Color Variants) *",
+    variantHintFreeSize: "?????/????/????? ??? ?? ??? ?? ????? ?? ??? ????? � ?????? ??? ?????? ?? ????? ????? ??? ????? ?????",
+    variantHintSized: "????/????/?????? ?? ?????? ??? ?? ??? ?? ?????, ??? ?? ????? (????: 28, 30, 32 ?? S, M, L) ??????",
+    addVariantBtn: "+ ?? ?? ??? ??????",
+    colorNameLabel: "??? ?? ??? *",
+    colorNamePh: "????: Turquoise Blue, Dark Black, Maroon...",
+    sizesInputLabel: "?????? ????? (???? ????? ?????) *",
+    sizesInputPh: "????: 28, 30, 32, 34 ?? S, M, L, XL",
+    photoLabel: "?? ??? ?? ????? ????? *",
+    discountLive: "?????? ?? ??? ??????:",
     offText: "% OFF",
-    publishBtn: "Publish Product (लिस्ट करें)",
-    publishing: "फ़ोटो अपलोड और सेव हो रही है...",
-    addedListTitle: "पहले से लिस्ट किए गए कपड़े (रंग व साइज़ स्टॉक कंट्रोल)",
-    noProducts: "अभी आपकी दुकान का कोई कपड़ा लिस्ट नहीं है। ऊपर '+ नया कपड़ा जोड़ें' पर क्लिक करें।",
+    publishBtn: "Publish Product (????? ????)",
+    publishing: "????? ????? ?? ??? ?? ??? ??...",
+    addedListTitle: "???? ?? ????? ??? ?? ????? (??? ? ????? ????? ???????)",
+    noProducts: "??? ???? ????? ?? ??? ????? ????? ???? ??? ??? '+ ??? ????? ??????' ?? ????? ?????",
     inStock: "In Stock",
     outOfStock: "Out of Stock",
-    editPrice: "दाम बदलें",
-    savePrice: "सेव करें",
-    cancel: "रद्द करें",
-    deleteBtn: "डिलीट",
-    confirmDelete: "क्या आप पक्का इस कपड़े को हटाना चाहते हैं?",
-    ordersTitle: "ग्राहकों के लाइव ऑर्डर (क्लिक करके डिटेल व बिल देखें)",
-    noOrders: "अभी आपकी दुकान के लिए कोई ऑर्डर नहीं आया है।",
-    viewOrderBtn: "ऑर्डर डिटेल और बिल देखें →",
-    markPacked: "Mark Packed (पैक हो गया)",
-    markDispatched: "Mark Dispatched (भेज दिया)",
-    alertNeedVariant: "कृपया कम से कम 1 रंग और उसकी फ़ोटो ज़रूर चुनें।",
-    alertSuccess: "बधाई हो! आपका कपड़ा रंग और साइज़ विकल्पों के साथ लाइव हो गया है।",
+    editPrice: "??? ?????",
+    savePrice: "??? ????",
+    cancel: "???? ????",
+    deleteBtn: "?????",
+    confirmDelete: "???? ?? ????? ?? ????? ?? ????? ????? ????",
+    ordersTitle: "???????? ?? ???? ????? (????? ???? ????? ? ??? ?????)",
+    noOrders: "??? ???? ????? ?? ??? ??? ????? ???? ??? ???",
+    viewOrderBtn: "????? ????? ?? ??? ????? ?",
+    markPacked: "Mark Packed (??? ?? ???)",
+    markDispatched: "Mark Dispatched (??? ????)",
+    alertNeedVariant: "????? ?? ?? ?? 1 ??? ?? ???? ????? ????? ??????",
+    alertSuccess: "???? ??! ???? ????? ??? ?? ????? ???????? ?? ??? ???? ?? ??? ???",
   },
   en: {
     brandSub: "Seller & Vendor Portal",
@@ -109,9 +109,9 @@ const T = {
     nameLabel: "Product Name (Include length/width if needed) *",
     namePh: "e.g., Banarasi Silk Saree (5.5m) or Men Straight Fit Jeans",
     catLabel: "Category *",
-    mrpLabel: "MRP (₹) *",
+    mrpLabel: "MRP (?) *",
     mrpPh: "e.g., 1299",
-    priceLabel: "Selling Price (₹) *",
+    priceLabel: "Selling Price (?) *",
     pricePh: "e.g., 799",
     variantSectionTitle: "Add Color Variants & Photos *",
     variantHintFreeSize: "For Saree/Gamcha/Lungi: add each color photo & name. Whatever thumbnail customer clicks gets ordered.",
@@ -137,7 +137,7 @@ const T = {
     confirmDelete: "Are you sure you want to delete this product permanently?",
     ordersTitle: "Customer Live Orders (Click any order for Details & Label/Bill)",
     noOrders: "No customer orders received yet.",
-    viewOrderBtn: "View Details & Generate Bill →",
+    viewOrderBtn: "View Details & Generate Bill ?",
     markPacked: "Mark Packed",
     markDispatched: "Mark Dispatched",
     alertNeedVariant: "Please add at least 1 color with its photo.",
@@ -292,11 +292,11 @@ export default function VendorDashboard() {
   async function handleProfilePasswordUpdate(e: React.FormEvent) {
     e.preventDefault();
     if (!profileNewPass || profileNewPass.length < 4) {
-      alert(lang === "hi" ? "कम से कम 4 अक्षर का पासवर्ड डालें" : "Enter at least 4 characters");
+      alert(lang === "hi" ? "?? ?? ?? 4 ????? ?? ??????? ?????" : "Enter at least 4 characters");
       return;
     }
     if (profileNewPass !== profileConfirmPass) {
-      alert(lang === "hi" ? "दोनों पासवर्ड मेल नहीं खा रहे हैं" : "Passwords do not match");
+      alert(lang === "hi" ? "????? ??????? ??? ???? ?? ??? ???" : "Passwords do not match");
       return;
     }
     setSavingProfilePass(true);
@@ -306,9 +306,9 @@ export default function VendorDashboard() {
       .eq("id", vendor.id);
     setSavingProfilePass(false);
     if (error) {
-      alert(lang === "hi" ? "पासवर्ड अपडेट नहीं हो पाया" : "Failed to update password");
+      alert(lang === "hi" ? "??????? ????? ???? ?? ????" : "Failed to update password");
     } else {
-      showStylishSuccess(lang === "hi" ? "पासवर्ड सफलतापूर्वक बदल गया!" : "Password changed successfully!");
+      showStylishSuccess(lang === "hi" ? "??????? ??????????? ??? ???!" : "Password changed successfully!");
       setProfileNewPass("");
       setProfileConfirmPass("");
       setShowChangePassModal(false);
@@ -345,7 +345,7 @@ export default function VendorDashboard() {
         const msgEn = new SpeechSynthesisUtterance("Received new order");
         msgEn.lang = "en-IN";
         msgEn.rate = 0.95;
-        const msgHi = new SpeechSynthesisUtterance("नया ऑर्डर प्राप्त हुआ");
+        const msgHi = new SpeechSynthesisUtterance("??? ????? ??????? ???");
         msgHi.lang = "hi-IN";
         msgHi.rate = 0.95;
         window.speechSynthesis.speak(msgEn);
@@ -600,7 +600,7 @@ export default function VendorDashboard() {
 
     const printWin = window.open("", "_blank", "width=450,height=700");
     if (!printWin) {
-      alert("कृपया ब्राउज़र में Pop-up Allow करें ताकि बिल प्रिंट हो सके।");
+      alert("????? ???????? ??? Pop-up Allow ???? ???? ??? ?????? ?? ????");
       return;
     }
 
@@ -632,13 +632,13 @@ export default function VendorDashboard() {
           <div class="header">
             <div>
               <div class="brand">LERWA STORE</div>
-              <div style="font-size:10px;">Order ID: <strong>${shortOrderId}</strong> • ${orderDate}</div>
+              <div style="font-size:10px;">Order ID: <strong>${shortOrderId}</strong> � ${orderDate}</div>
             </div>
-            <div class="cod-badge">${(order.payment_method || "COD").includes("COD") ? "COD: ₹" + order.total_amount : "PREPAID"}</div>
+            <div class="cod-badge">${(order.payment_method || "COD").includes("COD") ? "COD: ?" + order.total_amount : "PREPAID"}</div>
           </div>
 
           <div class="section">
-            <div class="title">Deliver To (ग्राहक का पता):</div>
+            <div class="title">Deliver To (?????? ?? ???):</div>
             <div class="cust-name">${order.customer_name}</div>
             <div>Mobile: <strong>+91 ${order.customer_phone}</strong></div>
             <div>${meta.cleanAddress}</div>
@@ -646,16 +646,16 @@ export default function VendorDashboard() {
           </div>
 
           <div class="section">
-            <div class="title">Sold By (विक्रेता):</div>
+            <div class="title">Sold By (????????):</div>
             <div><strong>${vendor?.shop_name || "Lerwa Partner Seller"}</strong> (${vendor?.owner_name || ""})</div>
           </div>
 
           <div class="section">
-            <div class="title">Product & Invoice Details (बिल विवरण):</div>
+            <div class="title">Product & Invoice Details (??? ?????):</div>
             <table>
               <thead>
                 <tr>
-                  <th>Item / कपड़ा</th>
+                  <th>Item / ?????</th>
                   <th>Color & Size</th>
                   <th>Qty</th>
                   <th>Amount</th>
@@ -666,11 +666,11 @@ export default function VendorDashboard() {
                   <td><strong>${order.product_name || order.products?.name || "Apparel"}</strong></td>
                   <td>Color: <strong>${meta.color}</strong><br/>Size: <strong>${meta.size}</strong></td>
                   <td>${order.quantity}</td>
-                  <td>₹${order.total_amount}</td>
+                  <td>?${order.total_amount}</td>
                 </tr>
                 <tr class="total-row">
                   <td colspan="3" style="text-align:right;">Total Payable:</td>
-                  <td>₹${order.total_amount}</td>
+                  <td>?${order.total_amount}</td>
                 </tr>
               </tbody>
             </table>
@@ -678,7 +678,7 @@ export default function VendorDashboard() {
 
           <div style="margin-top:10px; padding-top:8px; border-top:1.5px dashed #444; text-align:center;">
             <img src="${getSecureDeliveryQrUrl(order)}" alt="Lerwa Delivery QR" style="width:105px; height:105px; border:1.5px solid #000; padding:3px; background:#fff;" />
-            <div style="font-size:9px; font-weight:900; letter-spacing:0.6px; margin-top:3px;">LERWA DELIVERY APP ONLY • SCAN TO VERIFY</div>
+            <div style="font-size:9px; font-weight:900; letter-spacing:0.6px; margin-top:3px;">LERWA DELIVERY APP ONLY � SCAN TO VERIFY</div>
           </div>
           <div class="footer">
             Thank you for shopping with Lerwa Store!<br/>
@@ -991,7 +991,7 @@ export default function VendorDashboard() {
         prev.map((item) => (item.id === productId ? { ...item, is_deleted: true } : item))
       );
       showStylishSuccess(
-        lang === "hi" ? "प्रोडक्ट सफलतापूर्वक डिलीट हो गया!" : "Product Moved to Deleted List!"
+        lang === "hi" ? "???????? ??????????? ????? ?? ???!" : "Product Moved to Deleted List!"
       );
     }
     if (error) {
@@ -1032,7 +1032,7 @@ export default function VendorDashboard() {
           </div>
           <div className="p-6 space-y-4">
             <h2 className="text-lg font-extrabold text-[#0B192C]">
-              अपनी भाषा चुनें / Select Language
+              ???? ???? ????? / Select Language
             </h2>
             <div className="grid grid-cols-2 gap-4 pt-2">
               <button
@@ -1040,7 +1040,7 @@ export default function VendorDashboard() {
                 onClick={() => selectLanguage("hi")}
                 className="p-4 rounded-xl border-2 border-[#0B192C] bg-[#0B192C] text-[#D4AF37] font-extrabold text-xl cursor-pointer"
               >
-                हिंदी
+                ?????
               </button>
               <button
                 type="button"
@@ -1068,7 +1068,7 @@ export default function VendorDashboard() {
               onClick={() => setLang(null)}
               className="absolute top-3 right-3 px-2.5 py-1 rounded bg-white/10 text-[#D4AF37] text-xs font-semibold cursor-pointer"
             >
-              {lang === "hi" ? "English" : "हिंदी"}
+              {lang === "hi" ? "English" : "?????"}
             </button>
             <BrandLogo size="md" />
             <h1 className="text-2xl font-extrabold text-white tracking-wide mt-3">
@@ -1134,10 +1134,10 @@ export default function VendorDashboard() {
             className="w-full max-w-sm rounded-3xl bg-gradient-to-br from-[#064e3b] via-[#065f46] to-[#022c22] border-2 border-[#D4AF37] shadow-2xl p-6 text-center text-white transform scale-100"
           >
             <div className="mx-auto mb-3 w-16 h-16 rounded-full bg-[#D4AF37]/20 border-2 border-[#D4AF37] flex items-center justify-center text-3xl shadow-inner">
-              ✅
+              ?
             </div>
             <p className="text-[11px] uppercase tracking-[0.25em] text-[#FDE68A] font-extrabold mb-1">
-              LERWA STORE • SUCCESS
+              LERWA STORE � SUCCESS
             </p>
             <h3 className="text-xl sm:text-2xl font-black leading-snug tracking-wide text-white drop-shadow mb-5">
               {stylishSuccessMsg}
@@ -1147,7 +1147,7 @@ export default function VendorDashboard() {
               onClick={() => setStylishSuccessMsg(null)}
               className="w-full py-3 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#F59E0B] text-slate-950 font-black text-base tracking-wide shadow-lg active:scale-95 cursor-pointer"
             >
-              {lang === "hi" ? "शानदार! ठीक है" : "Awesome! Got It"}
+              {lang === "hi" ? "??????! ??? ??" : "Awesome! Got It"}
             </button>
           </div>
         </div>
@@ -1156,16 +1156,16 @@ export default function VendorDashboard() {
       {newOrderToast && (
         <div
           onClick={() => {
-            openCategoryPopup("orders", lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS", "Pending");
+            openCategoryPopup("orders", lang === "hi" ? "??? ?????" : "RECENT ORDERS", "Pending");
             setNewOrderToast(null);
           }}
           className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-emerald-600 text-white px-4 py-3 rounded-2xl shadow-xl border border-emerald-400 flex items-center justify-between gap-3 cursor-pointer animate-bounce"
         >
           <div className="flex items-center gap-2.5">
-            <span className="text-xl">🔔</span>
+            <span className="text-xl">??</span>
             <div>
               <p className="text-xs font-black uppercase tracking-wider">
-                Received New Order • नया ऑर्डर प्राप्त हुआ
+                Received New Order � ??? ????? ??????? ???
               </p>
               <p className="text-xs font-semibold text-emerald-100">{newOrderToast}</p>
             </div>
@@ -1195,7 +1195,7 @@ export default function VendorDashboard() {
               onClick={() => selectLanguage(lang === "hi" ? "en" : "hi")}
               className="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold border border-slate-200 cursor-pointer"
             >
-              {lang === "hi" ? "English" : "हिंदी"}
+              {lang === "hi" ? "English" : "?????"}
             </button>
 
             {(showNotifMenu || showProfileMenu) && (
@@ -1245,7 +1245,7 @@ export default function VendorDashboard() {
                 <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 z-50 space-y-2">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                     <span className="text-xs font-black text-slate-800 uppercase">
-                      {lang === "hi" ? "सूचनाएँ" : "Notifications"}
+                      {lang === "hi" ? "???????" : "Notifications"}
                     </span>
                     <button
                       type="button"
@@ -1262,7 +1262,7 @@ export default function VendorDashboard() {
                   </div>
                   {orders.filter((o: any) => !o.status || o.status === "Pending").length === 0 ? (
                     <p className="text-xs text-slate-400 py-4 text-center font-semibold">
-                      {lang === "hi" ? "कोई नया पेंडिंग ऑर्डर नहीं है" : "No new pending orders"}
+                      {lang === "hi" ? "??? ??? ??????? ????? ???? ??" : "No new pending orders"}
                     </p>
                   ) : (
                     <div className="max-h-60 overflow-y-auto space-y-1.5">
@@ -1275,7 +1275,7 @@ export default function VendorDashboard() {
                             onClick={() => {
                               openCategoryPopup(
                                 "orders",
-                                lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS",
+                                lang === "hi" ? "??? ?????" : "RECENT ORDERS",
                                 "Pending"
                               );
                               setShowNotifMenu(false);
@@ -1286,7 +1286,7 @@ export default function VendorDashboard() {
                               {o.product_name || "New Order"} (Qty: {o.quantity || 1})
                             </p>
                             <p className="text-[11px] font-bold text-emerald-700">
-                              ₹{o.total_amount} • {o.payment_method || "COD"}
+                              ?{o.total_amount} � {o.payment_method || "COD"}
                             </p>
                           </button>
                         ))}
@@ -1320,21 +1320,21 @@ export default function VendorDashboard() {
                     d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
                   />
                 </svg>
-                <span>{lang === "hi" ? "प्रोफ़ाइल" : "Profile"}</span>
+                <span>{lang === "hi" ? "?????????" : "Profile"}</span>
               </button>
 
               {showProfileMenu && (
                 <div className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200 p-2 z-50 space-y-1">
                   <div className="px-3 py-2.5 mb-1.5 rounded-xl bg-amber-50/90 border border-amber-200/80">
                     <p className="text-[10px] font-black uppercase tracking-wider text-amber-800">
-                      {lang === "hi" ? "लॉगिन खाता विवरण" : "LOGGED IN ACCOUNT"}
+                      {lang === "hi" ? "????? ???? ?????" : "LOGGED IN ACCOUNT"}
                     </p>
                     <p className="text-xs font-extrabold text-slate-900 truncate mt-0.5">
                       {vendor?.shop_name || vendor?.name || "Lerwa Vendor"}
                     </p>
                     {(vendor?.phone || vendor?.mobile || vendor?.whatsapp || authIdentity.phone) && (
                       <p className="text-[11px] font-bold text-slate-700 mt-1 flex items-center gap-1.5 break-all">
-                        <span>📱</span>
+                        <span>??</span>
                         <span>
                           {vendor?.phone || vendor?.mobile || vendor?.whatsapp || authIdentity.phone}
                         </span>
@@ -1342,7 +1342,7 @@ export default function VendorDashboard() {
                     )}
                     {(vendor?.email || authIdentity.email) && (
                       <p className="text-[11px] font-bold text-slate-700 mt-0.5 flex items-center gap-1.5 break-all">
-                        <span>✉️</span>
+                        <span>??</span>
                         <span>{vendor?.email || authIdentity.email}</span>
                       </p>
                     )}
@@ -1363,8 +1363,8 @@ export default function VendorDashboard() {
                     }}
                     className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
                   >
-                    <span>🔑</span>
-                    <span>{lang === "hi" ? "पासवर्ड बदलें" : "Change Password"}</span>
+                    <span>??</span>
+                    <span>{lang === "hi" ? "??????? ?????" : "Change Password"}</span>
                   </button>
 
                   <button
@@ -1376,8 +1376,8 @@ export default function VendorDashboard() {
                     }}
                     className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
                   >
-                    <span>❓</span>
-                    <span>{lang === "hi" ? "सहायता और सपोर्ट" : "Help & Support"}</span>
+                    <span>?</span>
+                    <span>{lang === "hi" ? "?????? ?? ??????" : "Help & Support"}</span>
                   </button>
 
                   <div className="border-t border-slate-100 pt-1">
@@ -1390,7 +1390,7 @@ export default function VendorDashboard() {
                       }}
                       className="w-full text-left px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-xs font-extrabold text-rose-700 flex items-center gap-2 cursor-pointer"
                     >
-                      <span>🚪</span>
+                      <span>??</span>
                       <span>{text.logout}</span>
                     </button>
                   </div>
@@ -1407,20 +1407,20 @@ export default function VendorDashboard() {
           <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-slate-900">
-                {lang === "hi" ? "पासवर्ड बदलें" : "Change Password"}
+                {lang === "hi" ? "??????? ?????" : "Change Password"}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowChangePassModal(false)}
                 className="text-slate-400 hover:text-slate-700 font-black text-base cursor-pointer"
               >
-                ✕
+                ?
               </button>
             </div>
             <form onSubmit={handleProfilePasswordUpdate} className="space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">
-                  {lang === "hi" ? "नया पासवर्ड" : "New Password"}
+                  {lang === "hi" ? "??? ???????" : "New Password"}
                 </label>
                 <input
                   type="password"
@@ -1428,12 +1428,12 @@ export default function VendorDashboard() {
                   value={profileNewPass}
                   onChange={(e) => setProfileNewPass(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                  placeholder="••••••••"
+                  placeholder="��������"
                 />
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">
-                  {lang === "hi" ? "नया पासवर्ड दोबारा डालें" : "Confirm New Password"}
+                  {lang === "hi" ? "??? ??????? ?????? ?????" : "Confirm New Password"}
                 </label>
                 <input
                   type="password"
@@ -1441,7 +1441,7 @@ export default function VendorDashboard() {
                   value={profileConfirmPass}
                   onChange={(e) => setProfileConfirmPass(e.target.value)}
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
-                  placeholder="••••••••"
+                  placeholder="��������"
                 />
               </div>
               <button
@@ -1452,7 +1452,7 @@ export default function VendorDashboard() {
                 {savingProfilePass
                   ? "Saving..."
                   : lang === "hi"
-                  ? "पासवर्ड सेव करें"
+                  ? "??????? ??? ????"
                   : "Save Password"}
               </button>
             </form>
@@ -1466,31 +1466,31 @@ export default function VendorDashboard() {
           <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-slate-900">
-                {lang === "hi" ? "Lerwa Store वेंडर सहायता" : "Lerwa Store Vendor Help"}
+                {lang === "hi" ? "Lerwa Store ????? ??????" : "Lerwa Store Vendor Help"}
               </h3>
               <button
                 type="button"
                 onClick={() => setShowHelpModal(false)}
                 className="text-slate-400 hover:text-slate-700 font-black text-base cursor-pointer"
               >
-                ✕
+                ?
               </button>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed">
               {lang === "hi"
-                ? "ऑर्डर पैकिंग, डिलीवरी, या नया प्रोडक्ट जोड़ने में किसी भी मदद के लिए Lerwa Store एडमिन टीम से संपर्क करें।"
+                ? "????? ??????, ???????, ?? ??? ???????? ?????? ??? ???? ?? ??? ?? ??? Lerwa Store ????? ??? ?? ?????? ?????"
                 : "For help with order packing, dispatch, or product listing, contact the Lerwa Store admin team."}
             </p>
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs font-bold text-amber-950 space-y-1">
               <p>Store: Lerwa Store (Madhupur, Deoghar)</p>
-              <p>Support Hours: 9:00 AM – 8:00 PM</p>
+              <p>Support Hours: 9:00 AM � 8:00 PM</p>
             </div>
             <button
               type="button"
               onClick={() => setShowHelpModal(false)}
               className="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer"
             >
-              {lang === "hi" ? "बंद करें" : "Close"}
+              {lang === "hi" ? "??? ????" : "Close"}
             </button>
           </div>
         </div>
@@ -1504,18 +1504,18 @@ export default function VendorDashboard() {
               VENDOR
             </span>
             <p className="text-sm sm:text-base font-black text-slate-900">
-              {vendor.shop_name} <span className="text-amber-600">•</span> {vendor.owner_name}
+              {vendor.shop_name} <span className="text-amber-600">�</span> {vendor.owner_name}
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold">
-            ● ACTIVE
+            ? ACTIVE
           </span>
         </div>
 
         {/* 1. PRODUCT SECTION */}
         <section className="space-y-2.5">
           <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
-            {lang === "hi" ? "प्रोडक्ट" : "PRODUCT"}
+            {lang === "hi" ? "????????" : "PRODUCT"}
           </h2>
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
             <button
@@ -1523,14 +1523,14 @@ export default function VendorDashboard() {
               onClick={() =>
                 openCategoryPopup(
                   "add_product",
-                  lang === "hi" ? "नया प्रोडक्ट जोड़ें" : "Add New Product"
+                  lang === "hi" ? "??? ???????? ??????" : "Add New Product"
                 )
               }
               className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-lg font-black text-emerald-700 block leading-none">+</span>
               <span className="text-[11px] sm:text-xs font-extrabold text-emerald-950 block mt-2">
-                {lang === "hi" ? "नया प्रोडक्ट जोड़ें" : "ADD PRODUCT"}
+                {lang === "hi" ? "??? ???????? ??????" : "ADD PRODUCT"}
               </span>
             </button>
             <button
@@ -1538,7 +1538,7 @@ export default function VendorDashboard() {
               onClick={() =>
                 openCategoryPopup(
                   "total_products",
-                  lang === "hi" ? "कुल प्रोडक्ट" : "Total Products"
+                  lang === "hi" ? "??? ????????" : "Total Products"
                 )
               }
               className="p-3.5 rounded-2xl bg-sky-50 hover:bg-sky-100 active:scale-95 border border-sky-200 text-left transition shadow-sm cursor-pointer"
@@ -1547,7 +1547,7 @@ export default function VendorDashboard() {
                 {products.filter((p: any) => !p.is_deleted).length}
               </span>
               <span className="text-[11px] sm:text-xs font-extrabold text-sky-950 block mt-2">
-                {lang === "hi" ? "कुल प्रोडक्ट" : "TOTAL PRODUCT"}
+                {lang === "hi" ? "??? ????????" : "TOTAL PRODUCT"}
               </span>
             </button>
             <button
@@ -1555,7 +1555,7 @@ export default function VendorDashboard() {
               onClick={() =>
                 openCategoryPopup(
                   "deleted_products",
-                  lang === "hi" ? "डिलीट प्रोडक्ट" : "Deleted Products"
+                  lang === "hi" ? "????? ????????" : "Deleted Products"
                 )
               }
               className="p-3.5 rounded-2xl bg-rose-50 hover:bg-rose-100 active:scale-95 border border-rose-200 text-left transition shadow-sm cursor-pointer"
@@ -1564,7 +1564,7 @@ export default function VendorDashboard() {
                 {products.filter((p: any) => p.is_deleted).length}
               </span>
               <span className="text-[11px] sm:text-xs font-extrabold text-rose-950 block mt-2">
-                {lang === "hi" ? "डिलीट प्रोडक्ट" : "DELETED PRODUCT"}
+                {lang === "hi" ? "????? ????????" : "DELETED PRODUCT"}
               </span>
             </button>
           </div>
@@ -1573,7 +1573,7 @@ export default function VendorDashboard() {
         {/* 2. ORDER SECTION */}
         <section className="space-y-2.5">
           <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
-            {lang === "hi" ? "ऑर्डर" : "ORDER"}
+            {lang === "hi" ? "?????" : "ORDER"}
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3">
             <button
@@ -1581,7 +1581,7 @@ export default function VendorDashboard() {
               onClick={() =>
                 openCategoryPopup(
                   "orders",
-                  lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS",
+                  lang === "hi" ? "??? ?????" : "RECENT ORDERS",
                   "Pending"
                 )
               }
@@ -1591,7 +1591,7 @@ export default function VendorDashboard() {
                 {orders.filter((o: any) => !o.status || o.status === "Pending").length}
               </span>
               <span className="text-[11px] font-extrabold text-amber-950 block mt-2">
-                {lang === "hi" ? "नया ऑर्डर" : "RECENT ORDER"}
+                {lang === "hi" ? "??? ?????" : "RECENT ORDER"}
               </span>
             </button>
             <button
@@ -1599,7 +1599,7 @@ export default function VendorDashboard() {
               onClick={() =>
                 openCategoryPopup(
                   "orders",
-                  lang === "hi" ? "पैक किया ऑर्डर" : "PACKED ORDERS",
+                  lang === "hi" ? "??? ???? ?????" : "PACKED ORDERS",
                   "Packed"
                 )
               }
@@ -1609,7 +1609,7 @@ export default function VendorDashboard() {
                 {orders.filter((o: any) => o.status === "Packed").length}
               </span>
               <span className="text-[11px] font-extrabold text-blue-950 block mt-2">
-                {lang === "hi" ? "पैक किया ऑर्डर" : "PACKED ORDER"}
+                {lang === "hi" ? "??? ???? ?????" : "PACKED ORDER"}
               </span>
             </button>
             <button
@@ -1617,7 +1617,7 @@ export default function VendorDashboard() {
               onClick={() =>
                 openCategoryPopup(
                   "orders",
-                  lang === "hi" ? "भेजा गया ऑर्डर" : "DISPATCHED ORDERS",
+                  lang === "hi" ? "???? ??? ?????" : "DISPATCHED ORDERS",
                   "Dispatched"
                 )
               }
@@ -1627,7 +1627,7 @@ export default function VendorDashboard() {
                 {orders.filter((o: any) => o.status === "Dispatched").length}
               </span>
               <span className="text-[11px] font-extrabold text-purple-950 block mt-2">
-                {lang === "hi" ? "भेजा गया ऑर्डर" : "DISPATCHED ORDER"}
+                {lang === "hi" ? "???? ??? ?????" : "DISPATCHED ORDER"}
               </span>
             </button>
             <button
@@ -1635,7 +1635,7 @@ export default function VendorDashboard() {
               onClick={() =>
                 openCategoryPopup(
                   "orders",
-                  lang === "hi" ? "डिलीवर ऑर्डर" : "DELIVERED ORDERS",
+                  lang === "hi" ? "?????? ?????" : "DELIVERED ORDERS",
                   "Delivered"
                 )
               }
@@ -1645,7 +1645,7 @@ export default function VendorDashboard() {
                 {orders.filter((o: any) => o.status === "Delivered").length}
               </span>
               <span className="text-[11px] font-extrabold text-emerald-950 block mt-2">
-                {lang === "hi" ? "डिलीवर ऑर्डर" : "DELIVERED ORDER"}
+                {lang === "hi" ? "?????? ?????" : "DELIVERED ORDER"}
               </span>
             </button>
             <button
@@ -1653,7 +1653,7 @@ export default function VendorDashboard() {
               onClick={() =>
                 openCategoryPopup(
                   "orders",
-                  lang === "hi" ? "रद्द ऑर्डर" : "CANCELLED ORDERS",
+                  lang === "hi" ? "???? ?????" : "CANCELLED ORDERS",
                   "Cancelled"
                 )
               }
@@ -1663,7 +1663,7 @@ export default function VendorDashboard() {
                 {orders.filter((o: any) => o.status === "Cancelled").length}
               </span>
               <span className="text-[11px] font-extrabold text-red-950 block mt-2">
-                {lang === "hi" ? "रद्द ऑर्डर" : "CANCELLED ORDER"}
+                {lang === "hi" ? "???? ?????" : "CANCELLED ORDER"}
               </span>
             </button>
             <button
@@ -1671,7 +1671,7 @@ export default function VendorDashboard() {
               onClick={() =>
                 openCategoryPopup(
                   "orders",
-                  lang === "hi" ? "वापसी ऑर्डर" : "RETURN ORDERS",
+                  lang === "hi" ? "????? ?????" : "RETURN ORDERS",
                   "Return"
                 )
               }
@@ -1681,7 +1681,7 @@ export default function VendorDashboard() {
                 {orders.filter((o: any) => o.status === "Return").length}
               </span>
               <span className="text-[11px] font-extrabold text-orange-950 block mt-2">
-                {lang === "hi" ? "वापसी ऑर्डर" : "RETURN ORDER"}
+                {lang === "hi" ? "????? ?????" : "RETURN ORDER"}
               </span>
             </button>
             <button
@@ -1689,7 +1689,7 @@ export default function VendorDashboard() {
               onClick={() =>
                 openCategoryPopup(
                   "orders",
-                  lang === "hi" ? "एक्सचेंज ऑर्डर" : "EXCHANGE ORDERS",
+                  lang === "hi" ? "???????? ?????" : "EXCHANGE ORDERS",
                   "Exchange"
                 )
               }
@@ -1699,7 +1699,7 @@ export default function VendorDashboard() {
                 {orders.filter((o: any) => o.status === "Exchange").length}
               </span>
               <span className="text-[11px] font-extrabold text-yellow-950 block mt-2">
-                {lang === "hi" ? "एक्सचेंज ऑर्डर" : "EXCHANGE ORDER"}
+                {lang === "hi" ? "???????? ?????" : "EXCHANGE ORDER"}
               </span>
             </button>
           </div>
@@ -1708,12 +1708,12 @@ export default function VendorDashboard() {
         {/* 3. PAYMENT SECTION (UNCLICKABLE) */}
         <section className="space-y-2.5">
           <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
-            {lang === "hi" ? "पेमेंट (भुगतान)" : "PAYMENT"}
+            {lang === "hi" ? "?????? (??????)" : "PAYMENT"}
           </h2>
           <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-between select-none pointer-events-none">
             <div>
               <p className="text-sm font-black text-slate-800">
-                {lang === "hi" ? "वेंडर भुगतान और सेटलमेंट" : "VENDOR PAYOUT & SETTLEMENT"}
+                {lang === "hi" ? "????? ?????? ?? ????????" : "VENDOR PAYOUT & SETTLEMENT"}
               </p>
               <p className="text-xs font-semibold text-slate-400 mt-0.5">
                 Payment settlement details will appear here soon
@@ -1738,8 +1738,8 @@ export default function VendorDashboard() {
                   }}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 text-amber-300 text-xs font-extrabold cursor-pointer shadow-xs"
                 >
-                  <span>←</span>
-                  <span>{lang === "hi" ? "वापस डैशबोर्ड" : "Back"}</span>
+                  <span>?</span>
+                  <span>{lang === "hi" ? "???? ????????" : "Back"}</span>
                 </button>
                 <h2 className="text-xs sm:text-sm font-black tracking-wide text-slate-900 uppercase truncate">
                   {activePopup.title}
@@ -1781,33 +1781,33 @@ export default function VendorDashboard() {
                           onChange={(e) => setCategory(e.target.value)}
                           className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
                         >
-                          <option value="Saree">Saree (साड़ी - बिना साइज़)</option>
+                          <option value="Saree">Saree (????? - ???? ?????)</option>
                           <option value="Gamcha & Lungi">
-                            Gamcha & Lungi (गमछा / लुंगी - बिना साइज़)
+                            Gamcha & Lungi (???? / ????? - ???? ?????)
                           </option>
                           <option value="Dhoti & Dupatta">
-                            Dhoti & Dupatta (धोती / दुपट्टा - बिना साइज़)
+                            Dhoti & Dupatta (???? / ??????? - ???? ?????)
                           </option>
                           <option value="Home & Bedsheet">
-                            Home & Bedsheet (चादर / पर्दे - बिना साइज़)
+                            Home & Bedsheet (???? / ????? - ???? ?????)
                           </option>
-                          <option value="Suit & Kurti">Suit & Kurti (सूट / कुर्ती)</option>
-                          <option value="Lehenga">Lehenga (लहंगा)</option>
+                          <option value="Suit & Kurti">Suit & Kurti (??? / ??????)</option>
+                          <option value="Lehenga">Lehenga (?????)</option>
                           <option value="Men Shirt & T-Shirt">
-                            Men Shirt & T-Shirt (शर्ट / टी-शर्ट)
+                            Men Shirt & T-Shirt (???? / ??-????)
                           </option>
                           <option value="Men Jeans & Trouser">
-                            Men Jeans & Trouser (जींस / पैंट)
+                            Men Jeans & Trouser (???? / ????)
                           </option>
-                          <option value="Kids Wear">Kids Wear (बच्चों के कपड़े)</option>
+                          <option value="Kids Wear">Kids Wear (?????? ?? ?????)</option>
                           <option value="Girls Jeans & Trouser">
-                            Girls Jeans & Trouser (लड़कियों के जींस / पैंट)
+                            Girls Jeans & Trouser (???????? ?? ???? / ????)
                           </option>
                           <option value="Men Undergarments">
-                            Men Undergarments (मेन्स अंडरगारमेंट्स / बनियान)
+                            Men Undergarments (????? ????????????? / ??????)
                           </option>
                           <option value="Women Undergarments">
-                            Women Undergarments (वूमेंस अंडरगारमेंट्स / ब्रा-पैंटी)
+                            Women Undergarments (?????? ????????????? / ????-?????)
                           </option>
                         </select>
                       </div>
@@ -1815,14 +1815,14 @@ export default function VendorDashboard() {
                       <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2.5">
                         <label className="block text-[11px] font-extrabold text-slate-700">
                           {lang === "hi"
-                            ? "दाम सेट करने का तरीका चुनें *"
+                            ? "??? ??? ???? ?? ????? ????? *"
                             : "Select Pricing Mode *"}
                         </label>
                         <div className="grid grid-cols-3 gap-1.5">
                           {[
-                            { id: "single", hi: "एक ही दाम", en: "Same Price" },
-                            { id: "color", hi: "कलर के हिसाब से", en: "By Color" },
-                            { id: "size", hi: "साइज के हिसाब से", en: "By Size" },
+                            { id: "single", hi: "?? ?? ???", en: "Same Price" },
+                            { id: "color", hi: "??? ?? ????? ??", en: "By Color" },
+                            { id: "size", hi: "???? ?? ????? ??", en: "By Size" },
                           ].map((m) => (
                             <button
                               key={m.id}
@@ -1919,7 +1919,7 @@ export default function VendorDashboard() {
                                     onClick={() => removeDraftVariant(dv.id)}
                                     className="text-xs font-bold text-red-600 cursor-pointer"
                                   >
-                                    ✕ Remove
+                                    ? Remove
                                   </button>
                                 )}
                               </div>
@@ -1928,7 +1928,7 @@ export default function VendorDashboard() {
                                 <div>
                                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
                                     {lang === "hi"
-                                      ? `इस रंग की फ़ोटो चुनें (अधिकतम 4 फ़ोटो) * (${dv.files.length}/4)`
+                                      ? `?? ??? ?? ????? ????? (?????? 4 ?????) * (${dv.files.length}/4)`
                                       : `Photos for this Color (Max 4) * (${dv.files.length}/4)`}
                                   </label>
                                   <div className="space-y-2">
@@ -1956,7 +1956,7 @@ export default function VendorDashboard() {
                                               }}
                                               className="absolute top-0 right-0 bg-red-600 text-white text-[9px] w-4 h-4 flex items-center justify-center font-bold cursor-pointer"
                                             >
-                                              ✕
+                                              ?
                                             </button>
                                             {pIdx === 0 && (
                                               <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] text-amber-300 text-center font-bold">
@@ -2010,7 +2010,7 @@ export default function VendorDashboard() {
                                   <div className="mt-2">
                                     <label className="block text-[11px] font-bold text-slate-700 mb-1">
                                       {lang === "hi"
-                                        ? "स्टॉक पीस (Stock Quantity) *"
+                                        ? "????? ??? (Stock Quantity) *"
                                         : "Stock Quantity (Pieces) *"}
                                     </label>
                                     <input
@@ -2020,13 +2020,13 @@ export default function VendorDashboard() {
                                       onChange={(e) =>
                                         updateDraftVariant(dv.id, { stockQty: e.target.value })
                                       }
-                                      placeholder="जैसे: 5"
+                                      placeholder="????: 5"
                                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
                                     />
                                   </div>
                                 </div>
 
-                                {!isFreeSizeCategory ? (
+                                {!isFreeSizeCategory && pricingMode !== "size" ? (
                                   <div>
                                     <label className="block text-[11px] font-bold text-slate-700 mb-1">
                                       {text.sizesInputLabel}
@@ -2044,7 +2044,7 @@ export default function VendorDashboard() {
                                   </div>
                                 ) : (
                                   <div className="text-xs font-bold text-emerald-700 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200">
-                                    ✓ Free Size (बिना साइज़ के सीधे रंग चुनकर ऑर्डर होगा)
+                                    ? Free Size (???? ????? ?? ???? ??? ????? ????? ????)
                                   </div>
                                 )}
                               </div>
@@ -2092,7 +2092,7 @@ export default function VendorDashboard() {
                                   <div className="flex items-center justify-between">
                                     <span className="text-[11px] font-extrabold text-slate-800">
                                       {lang === "hi"
-                                        ? "साइज | MRP | सेलिंग प्राइस"
+                                        ? "???? | MRP | ?????? ??????"
                                         : "Size | MRP | Selling Price"}
                                     </span>
                                     <button
@@ -2116,7 +2116,7 @@ export default function VendorDashboard() {
                                             onChange={(e) =>
                                               updateVariantSizeRow(dv.id, r.id, "size", e.target.value)
                                             }
-                                            placeholder={lang === "hi" ? "साइज" : "Size"}
+                                            placeholder={lang === "hi" ? "????" : "Size"}
                                             className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold"
                                           />
                                         </div>
@@ -2141,7 +2141,7 @@ export default function VendorDashboard() {
                                             onChange={(e) =>
                                               updateVariantSizeRow(dv.id, r.id, "price", e.target.value)
                                             }
-                                            placeholder={lang === "hi" ? "प्राइस" : "Price"}
+                                            placeholder={lang === "hi" ? "??????" : "Price"}
                                             className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold"
                                           />
                                         </div>
@@ -2152,7 +2152,7 @@ export default function VendorDashboard() {
                                               onClick={() => removeVariantSizeRow(dv.id, r.id)}
                                               className="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-extrabold cursor-pointer"
                                             >
-                                              ✕
+                                              ?
                                             </button>
                                           )}
                                         </div>
@@ -2256,7 +2256,7 @@ export default function VendorDashboard() {
                                   ) : (
                                     <div className="flex items-center gap-2">
                                       <span className="text-base font-extrabold text-emerald-700">
-                                        ₹{p.price}
+                                        ?{p.price}
                                       </span>
                                     </div>
                                   )}
@@ -2294,7 +2294,7 @@ export default function VendorDashboard() {
                                 <div className="pt-2 border-t border-slate-200 space-y-2">
                                   <p className="text-[11px] font-extrabold text-slate-600 uppercase">
                                     {lang === "hi"
-                                      ? "रंग और साइज़ स्टॉक कंट्रोल (क्लिक करके Out of Stock करें):"
+                                      ? "??? ?? ????? ????? ??????? (????? ???? Out of Stock ????):"
                                       : "Color & Size Stock Control:"}
                                   </p>
                                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -2441,16 +2441,16 @@ export default function VendorDashboard() {
 
                                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
                                     <span className="px-2.5 py-1 rounded-lg bg-[#0B192C] text-[#D4AF37] text-xs font-extrabold">
-                                      🎨 कलर: {meta.color}
+                                      ?? ???: {meta.color}
                                     </span>
                                     <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-950 text-xs font-extrabold border border-emerald-300">
-                                      📏 साइज़: {meta.size}
+                                      ?? ?????: {meta.size}
                                     </span>
                                   </div>
 
                                   <div className="flex items-center justify-between pt-1">
                                     <span className="text-sm font-extrabold text-emerald-700">
-                                      ₹{order.total_amount} • {order.payment_method || "COD"}
+                                      ?{order.total_amount} � {order.payment_method || "COD"}
                                     </span>
                                     <span className="text-xs font-extrabold text-[#0B192C] underline">
                                       {text.viewOrderBtn}
@@ -2495,7 +2495,7 @@ export default function VendorDashboard() {
                     </span>
                     <h3 className="text-base font-extrabold">
                       {lang === "hi"
-                        ? "ऑर्डर विवरण और शिपिंग बिल"
+                        ? "????? ????? ?? ?????? ???"
                         : "Order Details & Shipping Bill"}
                     </h3>
                   </div>
@@ -2504,7 +2504,7 @@ export default function VendorDashboard() {
                     onClick={() => setSelectedOrder(null)}
                     className="w-8 h-8 rounded-full bg-white/15 text-white font-extrabold cursor-pointer"
                   >
-                    ✕
+                    ?
                   </button>
                 </div>
 
@@ -2523,33 +2523,33 @@ export default function VendorDashboard() {
                       </h4>
                       <div className="flex flex-wrap gap-1.5">
                         <span className="px-2.5 py-0.5 rounded-md bg-[#0B192C] text-[#D4AF37] text-xs font-extrabold">
-                          🎨 Color: {meta.color}
+                          ?? Color: {meta.color}
                         </span>
                         <span className="px-2.5 py-0.5 rounded-md bg-emerald-600 text-white text-xs font-extrabold">
-                          📏 Size: {meta.size}
+                          ?? Size: {meta.size}
                         </span>
                       </div>
                       <p className="text-sm font-extrabold text-emerald-800">
-                        कुल राशि: ₹{selectedOrder.total_amount} ({selectedOrder.payment_method || "COD"})
+                        ??? ????: ?{selectedOrder.total_amount} ({selectedOrder.payment_method || "COD"})
                       </p>
                     </div>
                   </div>
 
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
                     <div className="text-[11px] font-extrabold uppercase text-slate-500">
-                      👤{" "}
+                      ??{" "}
                       {lang === "hi"
-                        ? "ग्राहक की जानकारी (Customer Details)"
+                        ? "?????? ?? ??????? (Customer Details)"
                         : "Customer Details"}
                     </div>
                     <p className="text-sm font-extrabold text-slate-900">
                       {selectedOrder.customer_name}
                     </p>
                     <p className="font-bold text-slate-800">
-                      📞 मोबाइल: +91 {selectedOrder.customer_phone}
+                      ?? ??????: +91 {selectedOrder.customer_phone}
                     </p>
                     <p className="text-slate-700 leading-relaxed">
-                      📍 पता: {meta.cleanAddress} —{" "}
+                      ?? ???: {meta.cleanAddress} �{" "}
                       <strong>Pincode: {selectedOrder.pincode}</strong>
                     </p>
                   </div>
@@ -2561,14 +2561,14 @@ export default function VendorDashboard() {
                         onClick={() => setShowBillPreview(!showBillPreview)}
                         className="py-2.5 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-[#0B192C] border border-amber-400 text-xs font-extrabold cursor-pointer"
                       >
-                        🧾 {showBillPreview ? "बिल छुपाएँ" : "बिल / लेबल देखें"}
+                        ?? {showBillPreview ? "??? ??????" : "??? / ???? ?????"}
                       </button>
                       <button
                         type="button"
                         onClick={() => handlePrintShippingLabel(selectedOrder)}
                         className="py-2.5 px-3 rounded-xl bg-[#0B192C] hover:bg-[#13294B] text-[#D4AF37] border border-[#D4AF37] text-xs font-extrabold cursor-pointer shadow-sm"
                       >
-                        🖨️ प्रिंट / PDF बिल निकालें
+                        ??? ?????? / PDF ??? ???????
                       </button>
                     </div>
 
@@ -2580,12 +2580,12 @@ export default function VendorDashboard() {
                               LERWA STORE
                             </div>
                             <div className="text-[10px] text-slate-600">
-                              Invoice & Shipping Label • {shortOrderId}
+                              Invoice & Shipping Label � {shortOrderId}
                             </div>
                           </div>
                           <span className="px-2.5 py-1 border-2 border-slate-900 font-black text-xs">
                             {(selectedOrder.payment_method || "COD").includes("COD")
-                              ? `COD: ₹${selectedOrder.total_amount}`
+                              ? `COD: ?${selectedOrder.total_amount}`
                               : "PREPAID"}
                           </span>
                         </div>
@@ -2599,7 +2599,7 @@ export default function VendorDashboard() {
                           </div>
                           <div>Mobile: +91 {selectedOrder.customer_phone}</div>
                           <div>
-                            {meta.cleanAddress} — <strong>PIN: {selectedOrder.pincode}</strong>
+                            {meta.cleanAddress} � <strong>PIN: {selectedOrder.pincode}</strong>
                           </div>
                         </div>
 
@@ -2635,7 +2635,7 @@ export default function VendorDashboard() {
                                 {selectedOrder.quantity}
                               </td>
                               <td className="border border-slate-800 p-1.5 text-right font-extrabold">
-                                ₹{selectedOrder.total_amount}
+                                ?{selectedOrder.total_amount}
                               </td>
                             </tr>
                           </tbody>
