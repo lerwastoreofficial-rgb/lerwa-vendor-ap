@@ -1656,11 +1656,7 @@ export default function VendorDashboard() {
 
 
                   
-                    <div className="mt-2 grid grid-cols-2 gap-2 bg-amber-50/70 p-2 rounded-lg border border-amber-200">
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-700 mb-0.5">{lang === "hi" ? "इस कलर का MRP *" : "Color MRP *"}</label>
-                        <input type="number" min="1" required value={(dv as any).variantMrp || ""} onChange={(e) => updateDraftVariant(dv.id, { variantMrp: e.target.value } as any)} placeholder="₹ MRP" className="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs font-bold bg-white" />
-                      </div>
+                    
                       
                     </div>
 
