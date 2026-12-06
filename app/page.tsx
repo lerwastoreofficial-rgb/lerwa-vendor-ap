@@ -1501,49 +1501,9 @@ export default function VendorDashboard() {
                 </div>
               </div>
               {pricingMode === "single" && (<>
-              <div className="col-span-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                <label className="block text-[11px] font-extrabold text-slate-700 mb-1.5">
-                  {lang === "hi" ? "दाम सेट करने का तरीका चुनें *" : "Select Pricing Mode *"}
-                </label>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    { id: "single", hi: "एक ही दाम", en: "Same Price" },
-                    { id: "color", hi: "कलर के हिसाब से", en: "By Color" },
-                    { id: "size", hi: "साइज के हिसाब से", en: "By Size" },
-                  ].map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setPricingMode(m.id as any)}
-                      className={`py-1.5 px-2 rounded-lg text-[11px] font-extrabold border transition cursor-pointer ${pricingMode === m.id ? "bg-[#0B192C] text-white border-[#0B192C]" : "bg-white text-slate-700 border-slate-300"}`}
-                    >
-                      {lang === "hi" ? m.hi : m.en}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              
               {pricingMode === "single" && (<>
-              <div className="col-span-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                <label className="block text-[11px] font-extrabold text-slate-700 mb-1.5">
-                  {lang === "hi" ? "दाम सेट करने का तरीका चुनें *" : "Select Pricing Mode *"}
-                </label>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    { id: "single", hi: "एक ही दाम", en: "Same Price" },
-                    { id: "color", hi: "कलर के हिसाब से", en: "By Color" },
-                    { id: "size", hi: "साइज के हिसाब से", en: "By Size" },
-                  ].map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setPricingMode(m.id as any)}
-                      className={`py-1.5 px-2 rounded-lg text-[11px] font-extrabold border transition cursor-pointer ${pricingMode === m.id ? "bg-[#0B192C] text-white border-[#0B192C]" : "bg-white text-slate-700 border-slate-300"}`}
-                    >
-                      {lang === "hi" ? m.hi : m.en}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              
               {pricingMode === "single" && (<>
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
