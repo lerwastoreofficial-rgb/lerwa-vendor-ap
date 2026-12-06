@@ -1669,10 +1669,7 @@ export default function VendorDashboard() {
                         <label className="block text-[10px] font-bold text-slate-700 mb-0.5">{lang === "hi" ? "इस कलर का MRP *" : "Color MRP *"}</label>
                         <input type="number" min="1" required value={(dv as any).variantMrp || ""} onChange={(e) => updateDraftVariant(dv.id, { variantMrp: e.target.value } as any)} placeholder="₹ MRP" className="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs font-bold bg-white" />
                       </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-700 mb-0.5">{lang === "hi" ? "बेचने का दाम *" : "Selling Price *"}</label>
-                        <input type="number" min="1" required value={(dv as any).variantPrice || ""} onChange={(e) => updateDraftVariant(dv.id, { variantPrice: e.target.value } as any)} placeholder="₹ Price" className="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs font-bold bg-white" />
-                      </div>
+                      
                     </div>
 
                         </div>
