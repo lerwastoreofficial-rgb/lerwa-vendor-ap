@@ -20,9 +20,10 @@ interface ColorVariant {
   sizes: SizeStockItem[];
 }
 
-interface SizePriceRow {
+interface SizeRowItem {
   id: string;
   size: string;
+  mrp: string;
   price: string;
 }
 
@@ -178,8 +179,9 @@ interface DraftVariant {
   id: string;
   colorName: string;
   sizesStr: string;
+  variantMrp?: string;
   variantPrice?: string;
-  sizePrices?: Record<string, string>;
+  sizeRows?: SizeRowItem[];
   files: File[];
   previews: string[];
 }
@@ -390,29 +392,9 @@ export default function VendorDashboard() {
   // Add Product form states
   const [name, setName] = useState("");
   const [category, setCategory] = useState("Saree");
+  const [mrp, setMrp] = useState("");
   const [price, setPrice] = useState("");
   const [pricingMode, setPricingMode] = useState<"single" | "color" | "size">("single");
-
-  const [sizePriceRows, setSizePriceRows] = useState<SizePriceRow[]>([
-    { id: "sz_1", size: "", price: "" },
-  ]);
-
-  function addSizePriceRow() {
-    setSizePriceRows((prev) => [
-      ...prev,
-      { id: `sz_${Date.now()}_${prev.length + 1}`, size: "", price: "" },
-    ]);
-  }
-
-  function updateSizePriceRow(id: string, field: "size" | "price", val: string) {
-    setSizePriceRows((prev) =>
-      prev.map((row) => (row.id === id ? { ...row, [field]: val } : row))
-    );
-  }
-
-  function removeSizePriceRow(id: string) {
-    setSizePriceRows((prev) => (prev.length <= 1 ? prev : prev.filter((row) => row.id !== id)));
-  }
 
   const [draftVariants, setDraftVariants] = useState<DraftVariant[]>([
     {
@@ -420,12 +402,64 @@ export default function VendorDashboard() {
       colorName: "",
       stockQty: "1",
       sizesStr: "S, M, L, XL",
+      variantMrp: "",
       variantPrice: "",
-      sizePrices: {},
+      sizeRows: [{ id: "sr_1", size: "", mrp: "", price: "" }],
       files: [],
       previews: [],
     },
   ]);
+
+  function addVariantSizeRow(variantId: string) {
+    setDraftVariants((prev) =>
+      prev.map((v) => {
+        if (v.id !== variantId) return v;
+        const rows: SizeRowItem[] =
+          Array.isArray(v.sizeRows) && v.sizeRows.length > 0
+            ? v.sizeRows
+            : [{ id: `sr_${Date.now()}_0`, size: "", mrp: "", price: "" }];
+        return {
+          ...v,
+          sizeRows: [
+            ...rows,
+            { id: `sr_${Date.now()}_${rows.length}`, size: "", mrp: "", price: "" },
+          ],
+        };
+      })
+    );
+  }
+
+  function updateVariantSizeRow(
+    variantId: string,
+    rowId: string,
+    field: "size" | "mrp" | "price",
+    val: string
+  ) {
+    setDraftVariants((prev) =>
+      prev.map((v) => {
+        if (v.id !== variantId) return v;
+        const rows: SizeRowItem[] =
+          Array.isArray(v.sizeRows) && v.sizeRows.length > 0
+            ? v.sizeRows
+            : [{ id: `sr_${Date.now()}_0`, size: "", mrp: "", price: "" }];
+        return {
+          ...v,
+          sizeRows: rows.map((r) => (r.id === rowId ? { ...r, [field]: val } : r)),
+        };
+      })
+    );
+  }
+
+  function removeVariantSizeRow(variantId: string, rowId: string) {
+    setDraftVariants((prev) =>
+      prev.map((v) => {
+        if (v.id !== variantId) return v;
+        const rows = Array.isArray(v.sizeRows) ? v.sizeRows : [];
+        if (rows.length <= 1) return v;
+        return { ...v, sizeRows: rows.filter((r) => r.id !== rowId) };
+      })
+    );
+  }
 
   // Inline Edit Price states
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -669,8 +703,9 @@ export default function VendorDashboard() {
         colorName: "",
         stockQty: "1",
         sizesStr: "S, M, L, XL",
+        variantMrp: "",
         variantPrice: "",
-        sizePrices: {},
+        sizeRows: [{ id: `sr_${Date.now()}_0`, size: "", mrp: "", price: "" }],
         files: [],
         previews: [],
       },
@@ -768,33 +803,45 @@ export default function VendorDashboard() {
       });
     }
 
-    const computedSizePrices: Record<string, number> = {};
+    const computedSizePrices: Record<string, { mrp: number; price: number }> = {};
+    const flatSizePrices: Record<string, number> = {};
     if (pricingMode === "size") {
-      for (const row of sizePriceRows) {
-        const sz = row.size.trim();
-        const pr = Number(row.price);
-        if (sz && pr > 0) {
-          computedSizePrices[sz] = pr;
+      for (const dv of draftVariants) {
+        for (const r of dv.sizeRows || []) {
+          const sz = r.size.trim();
+          const pr = Number(r.price);
+          const mVal = Number(r.mrp) || pr;
+          if (sz && pr > 0) {
+            computedSizePrices[sz] = { mrp: mVal, price: pr };
+            flatSizePrices[sz] = pr;
+          }
         }
       }
     }
 
-    const computedColorPrices: Record<string, number> = {};
+    const computedColorPrices: Record<string, { mrp: number; price: number }> = {};
     if (pricingMode === "color") {
       draftVariants.forEach((v, idx) => {
         const cKey = (v.colorName || `Color ${idx + 1}`).trim();
         const pr = Number(v.variantPrice);
+        const mVal = Number(v.variantMrp) || pr;
         if (cKey && pr > 0) {
-          computedColorPrices[cKey] = pr;
+          computedColorPrices[cKey] = { mrp: mVal, price: pr };
         }
       });
     }
 
     const fallbackPrice =
       Number(price) ||
-      Object.values(computedColorPrices)[0] ||
-      Object.values(computedSizePrices)[0] ||
+      Object.values(computedColorPrices)[0]?.price ||
+      Object.values(computedSizePrices)[0]?.price ||
       0;
+
+    const fallbackMrp =
+      Number(mrp) ||
+      Object.values(computedColorPrices)[0]?.mrp ||
+      Object.values(computedSizePrices)[0]?.mrp ||
+      fallbackPrice;
 
     const { error: insertError } = await supabase.from("products").insert([
       {
@@ -807,8 +854,9 @@ export default function VendorDashboard() {
           colors: computedColorPrices,
           sizes: computedSizePrices,
         },
-        size_prices: computedSizePrices,
+        size_prices: flatSizePrices,
         stock: finalVariants.reduce((sum: number, v: any) => sum + (v.stock ?? 0), 0),
+        mrp: fallbackMrp,
         price: fallbackPrice,
         image_url: allImageUrls[0],
         images: allImageUrls,
@@ -823,17 +871,18 @@ export default function VendorDashboard() {
     } else {
       showStylishSuccess(text.alertSuccess);
       setName("");
+      setMrp("");
       setPrice("");
       setPricingMode("single");
-      setSizePriceRows([{ id: `sz_${Date.now()}`, size: "", price: "" }]);
       setDraftVariants([
         {
           id: "v1",
           colorName: "",
           stockQty: "1",
           sizesStr: "S, M, L, XL",
+          variantMrp: "",
           variantPrice: "",
-          sizePrices: {},
+          sizeRows: [{ id: `sr_${Date.now()}_0`, size: "", mrp: "", price: "" }],
           files: [],
           previews: [],
         },
@@ -1789,74 +1838,43 @@ export default function VendorDashboard() {
                             </button>
                           ))}
                         </div>
-
-                        {/* BY SIZE: Size | Selling Price rows + top '+' button */}
-                        {pricingMode === "size" && (
-                          <div className="pt-2 border-t border-slate-200 space-y-2">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-extrabold text-slate-800">
-                                {lang === "hi"
-                                  ? "साइज और दाम जोड़ें"
-                                  : "Size & Price Rows"}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={addSizePriceRow}
-                                aria-label="Add Size Row"
-                                className="w-7 h-7 rounded-lg bg-[#0B192C] text-[#D4AF37] font-black text-base flex items-center justify-center cursor-pointer shadow-xs"
-                              >
-                                +
-                              </button>
-                            </div>
-
-                            <div className="space-y-2">
-                              {sizePriceRows.map((row) => (
-                                <div key={row.id} className="grid grid-cols-12 gap-2 items-center">
-                                  <div className="col-span-5">
-                                    <input
-                                      type="text"
-                                      required={pricingMode === "size"}
-                                      value={row.size}
-                                      onChange={(e) =>
-                                        updateSizePriceRow(row.id, "size", e.target.value)
-                                      }
-                                      placeholder={lang === "hi" ? "साइज (28, M)" : "Size (28, M)"}
-                                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
-                                    />
-                                  </div>
-                                  <div className="col-span-5">
-                                    <input
-                                      type="number"
-                                      required={pricingMode === "size"}
-                                      min="1"
-                                      value={row.price}
-                                      onChange={(e) =>
-                                        updateSizePriceRow(row.id, "price", e.target.value)
-                                      }
-                                      placeholder={lang === "hi" ? "प्राइस ₹" : "Price ₹"}
-                                      className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold"
-                                    />
-                                  </div>
-                                  <div className="col-span-2 flex justify-end">
-                                    {sizePriceRows.length > 1 && (
-                                      <button
-                                        type="button"
-                                        onClick={() => removeSizePriceRow(row.id)}
-                                        className="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-extrabold cursor-pointer"
-                                      >
-                                        ✕
-                                      </button>
-                                    )}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
                       </div>
                     </div>
 
+                    {/* ADD COLOR VARIANTS & PHOTOS + PRICING MODES */}
                     <div className="p-4 rounded-xl border-2 border-amber-300 bg-amber-50/40 space-y-4">
+                      {pricingMode === "single" && (
+                        <div className="p-3 rounded-xl bg-white border border-amber-300 shadow-2xs space-y-2.5">
+                          <div>
+                            <label className="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">
+                              {text.mrpLabel}
+                            </label>
+                            <input
+                              type="number"
+                              min="1"
+                              value={mrp}
+                              onChange={(e) => setMrp(e.target.value)}
+                              placeholder={text.mrpPh}
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">
+                              {text.priceLabel}
+                            </label>
+                            <input
+                              type="number"
+                              required={pricingMode === "single"}
+                              min="1"
+                              value={price}
+                              onChange={(e) => setPrice(e.target.value)}
+                              placeholder={text.pricePh}
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
+                            />
+                          </div>
+                        </div>
+                      )}
+
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h3 className="text-sm font-extrabold text-[#0B192C]">
@@ -1880,130 +1898,177 @@ export default function VendorDashboard() {
                       </div>
 
                       <div className="space-y-3">
-                        {draftVariants.map((dv, idx) => (
-                          <div
-                            key={dv.id}
-                            className="p-3.5 rounded-xl bg-white border border-slate-300 shadow-2xs space-y-3"
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="text-xs font-extrabold text-[#0B192C] bg-amber-100 px-2.5 py-0.5 rounded-full">
-                                Color Variant #{idx + 1} {idx === 0 ? "(Main)" : ""}
-                              </span>
-                              {draftVariants.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() => removeDraftVariant(dv.id)}
-                                  className="text-xs font-bold text-red-600 cursor-pointer"
-                                >
-                                  ✕ Remove
-                                </button>
-                              )}
-                            </div>
+                        {draftVariants.map((dv, idx) => {
+                          const rows: SizeRowItem[] =
+                            Array.isArray(dv.sizeRows) && dv.sizeRows.length > 0
+                              ? dv.sizeRows
+                              : [{ id: `${dv.id}_r0`, size: "", mrp: "", price: "" }];
 
-                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
-                              <div>
-                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                                  {lang === "hi"
-                                    ? `इस रंग की फ़ोटो चुनें (अधिकतम 4 फ़ोटो) * (${dv.files.length}/4)`
-                                    : `Photos for this Color (Max 4) * (${dv.files.length}/4)`}
-                                </label>
-                                <div className="space-y-2">
-                                  {dv.previews.length > 0 && (
-                                    <div className="flex flex-wrap gap-1.5">
-                                      {dv.previews.map((prevUrl, pIdx) => (
-                                        <div
-                                          key={pIdx}
-                                          className="relative w-12 h-14 rounded-lg overflow-hidden border border-slate-300 bg-white"
-                                        >
-                                          <img
-                                            src={prevUrl}
-                                            alt="preview"
-                                            className="w-full h-full object-cover"
-                                          />
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              const nf = dv.files.filter((_, x) => x !== pIdx);
-                                              const np = dv.previews.filter((_, x) => x !== pIdx);
-                                              updateDraftVariant(dv.id, {
-                                                files: nf,
-                                                previews: np,
-                                              });
-                                            }}
-                                            className="absolute top-0 right-0 bg-red-600 text-white text-[9px] w-4 h-4 flex items-center justify-center font-bold cursor-pointer"
-                                          >
-                                            ✕
-                                          </button>
-                                          {pIdx === 0 && (
-                                            <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] text-amber-300 text-center font-bold">
-                                              Main
-                                            </span>
-                                          )}
-                                        </div>
-                                      ))}
-                                    </div>
-                                  )}
-                                  {dv.files.length < 4 && (
-                                    <input
-                                      type="file"
-                                      accept="image/*"
-                                      multiple
-                                      required={dv.files.length === 0}
-                                      onChange={(e) => {
-                                        const picked = Array.from(e.target.files || []);
-                                        if (picked.length === 0) return;
-                                        const combinedFiles = [...dv.files, ...picked].slice(0, 4);
-                                        const combinedPreviews = [
-                                          ...dv.previews,
-                                          ...picked.map((f) => URL.createObjectURL(f)),
-                                        ].slice(0, 4);
-                                        updateDraftVariant(dv.id, {
-                                          files: combinedFiles,
-                                          previews: combinedPreviews,
-                                        });
-                                        e.target.value = "";
-                                      }}
-                                      className="block w-full text-[11px] text-slate-700 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0B192C] file:text-[#D4AF37] cursor-pointer"
-                                    />
-                                  )}
-                                </div>
+                          return (
+                            <div
+                              key={dv.id}
+                              className="p-3.5 rounded-xl bg-white border border-slate-300 shadow-2xs space-y-3"
+                            >
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs font-extrabold text-[#0B192C] bg-amber-100 px-2.5 py-0.5 rounded-full">
+                                  Color Variant #{idx + 1} {idx === 0 ? "(Main)" : ""}
+                                </span>
+                                {draftVariants.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => removeDraftVariant(dv.id)}
+                                    className="text-xs font-bold text-red-600 cursor-pointer"
+                                  >
+                                    ✕ Remove
+                                  </button>
+                                )}
                               </div>
 
-                              <div>
-                                <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                                  {text.colorNameLabel}
-                                </label>
-                                <input
-                                  type="text"
-                                  required
-                                  value={dv.colorName}
-                                  onChange={(e) =>
-                                    updateDraftVariant(dv.id, { colorName: e.target.value })
-                                  }
-                                  placeholder={text.colorNamePh}
-                                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
-                                />
-                                <div className="mt-2">
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                                <div>
                                   <label className="block text-[11px] font-bold text-slate-700 mb-1">
                                     {lang === "hi"
-                                      ? "स्टॉक पीस (Stock Quantity) *"
-                                      : "Stock Quantity (Pieces) *"}
+                                      ? `इस रंग की फ़ोटो चुनें (अधिकतम 4 फ़ोटो) * (${dv.files.length}/4)`
+                                      : `Photos for this Color (Max 4) * (${dv.files.length}/4)`}
                                   </label>
-                                  <input
-                                    type="number"
-                                    min="0"
-                                    value={dv.stockQty ?? "1"}
-                                    onChange={(e) =>
-                                      updateDraftVariant(dv.id, { stockQty: e.target.value })
-                                    }
-                                    placeholder="जैसे: 5"
-                                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
-                                  />
+                                  <div className="space-y-2">
+                                    {dv.previews.length > 0 && (
+                                      <div className="flex flex-wrap gap-1.5">
+                                        {dv.previews.map((prevUrl, pIdx) => (
+                                          <div
+                                            key={pIdx}
+                                            className="relative w-12 h-14 rounded-lg overflow-hidden border border-slate-300 bg-white"
+                                          >
+                                            <img
+                                              src={prevUrl}
+                                              alt="preview"
+                                              className="w-full h-full object-cover"
+                                            />
+                                            <button
+                                              type="button"
+                                              onClick={() => {
+                                                const nf = dv.files.filter((_, x) => x !== pIdx);
+                                                const np = dv.previews.filter((_, x) => x !== pIdx);
+                                                updateDraftVariant(dv.id, {
+                                                  files: nf,
+                                                  previews: np,
+                                                });
+                                              }}
+                                              className="absolute top-0 right-0 bg-red-600 text-white text-[9px] w-4 h-4 flex items-center justify-center font-bold cursor-pointer"
+                                            >
+                                              ✕
+                                            </button>
+                                            {pIdx === 0 && (
+                                              <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] text-amber-300 text-center font-bold">
+                                                Main
+                                              </span>
+                                            )}
+                                          </div>
+                                        ))}
+                                      </div>
+                                    )}
+                                    {dv.files.length < 4 && (
+                                      <input
+                                        type="file"
+                                        accept="image/*"
+                                        multiple
+                                        required={dv.files.length === 0}
+                                        onChange={(e) => {
+                                          const picked = Array.from(e.target.files || []);
+                                          if (picked.length === 0) return;
+                                          const combinedFiles = [...dv.files, ...picked].slice(0, 4);
+                                          const combinedPreviews = [
+                                            ...dv.previews,
+                                            ...picked.map((f) => URL.createObjectURL(f)),
+                                          ].slice(0, 4);
+                                          updateDraftVariant(dv.id, {
+                                            files: combinedFiles,
+                                            previews: combinedPreviews,
+                                          });
+                                          e.target.value = "";
+                                        }}
+                                        className="block w-full text-[11px] text-slate-700 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-[#0B192C] file:text-[#D4AF37] cursor-pointer"
+                                      />
+                                    )}
+                                  </div>
                                 </div>
 
-                                {pricingMode === "color" && (
+                                <div>
+                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                    {text.colorNameLabel}
+                                  </label>
+                                  <input
+                                    type="text"
+                                    required
+                                    value={dv.colorName}
+                                    onChange={(e) =>
+                                      updateDraftVariant(dv.id, { colorName: e.target.value })
+                                    }
+                                    placeholder={text.colorNamePh}
+                                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
+                                  />
                                   <div className="mt-2">
                                     <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                      {lang === "hi"
+                                        ? "स्टॉक पीस (Stock Quantity) *"
+                                        : "Stock Quantity (Pieces) *"}
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      value={dv.stockQty ?? "1"}
+                                      onChange={(e) =>
+                                        updateDraftVariant(dv.id, { stockQty: e.target.value })
+                                      }
+                                      placeholder="जैसे: 5"
+                                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
+                                    />
+                                  </div>
+                                </div>
+
+                                {!isFreeSizeCategory ? (
+                                  <div>
+                                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                                      {text.sizesInputLabel}
+                                    </label>
+                                    <input
+                                      type="text"
+                                      required
+                                      value={dv.sizesStr}
+                                      onChange={(e) =>
+                                        updateDraftVariant(dv.id, { sizesStr: e.target.value })
+                                      }
+                                      placeholder={text.sizesInputPh}
+                                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
+                                    />
+                                  </div>
+                                ) : (
+                                  <div className="text-xs font-bold text-emerald-700 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200">
+                                    ✓ Free Size (बिना साइज़ के सीधे रंग चुनकर ऑर्डर होगा)
+                                  </div>
+                                )}
+                              </div>
+
+                              {/* BY COLOR: MRP and Selling Price column under each variant */}
+                              {pricingMode === "color" && (
+                                <div className="pt-2.5 border-t border-slate-200 space-y-2.5">
+                                  <div>
+                                    <label className="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">
+                                      {text.mrpLabel}
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min="1"
+                                      value={dv.variantMrp ?? ""}
+                                      onChange={(e) =>
+                                        updateDraftVariant(dv.id, { variantMrp: e.target.value })
+                                      }
+                                      placeholder={text.mrpPh}
+                                      className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[11px] font-extrabold text-slate-700 uppercase mb-1">
                                       {text.priceLabel}
                                     </label>
                                     <input
@@ -2012,41 +2077,93 @@ export default function VendorDashboard() {
                                       min="1"
                                       value={dv.variantPrice ?? ""}
                                       onChange={(e) =>
-                                        updateDraftVariant(dv.id, {
-                                          variantPrice: e.target.value,
-                                        })
+                                        updateDraftVariant(dv.id, { variantPrice: e.target.value })
                                       }
                                       placeholder={text.pricePh}
                                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
                                     />
                                   </div>
-                                )}
-                              </div>
-
-                              {!isFreeSizeCategory ? (
-                                <div>
-                                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                                    {text.sizesInputLabel}
-                                  </label>
-                                  <input
-                                    type="text"
-                                    required
-                                    value={dv.sizesStr}
-                                    onChange={(e) =>
-                                      updateDraftVariant(dv.id, { sizesStr: e.target.value })
-                                    }
-                                    placeholder={text.sizesInputPh}
-                                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
-                                  />
                                 </div>
-                              ) : (
-                                <div className="text-xs font-bold text-emerald-700 bg-emerald-50 p-2.5 rounded-lg border border-emerald-200">
-                                  ✓ Free Size (बिना साइज़ के सीधे रंग चुनकर ऑर्डर होगा)
+                              )}
+
+                              {/* BY SIZE: Size | MRP | Selling Price under each variant + '+' button */}
+                              {pricingMode === "size" && (
+                                <div className="pt-2.5 border-t border-slate-200 space-y-2">
+                                  <div className="flex items-center justify-between">
+                                    <span className="text-[11px] font-extrabold text-slate-800">
+                                      {lang === "hi"
+                                        ? "साइज | MRP | सेलिंग प्राइस"
+                                        : "Size | MRP | Selling Price"}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => addVariantSizeRow(dv.id)}
+                                      aria-label="Add Size Row"
+                                      className="w-7 h-7 rounded-lg bg-[#0B192C] text-[#D4AF37] font-black text-base flex items-center justify-center cursor-pointer shadow-xs"
+                                    >
+                                      +
+                                    </button>
+                                  </div>
+
+                                  <div className="space-y-2">
+                                    {rows.map((r) => (
+                                      <div key={r.id} className="grid grid-cols-12 gap-1.5 items-center">
+                                        <div className="col-span-4">
+                                          <input
+                                            type="text"
+                                            required={pricingMode === "size"}
+                                            value={r.size}
+                                            onChange={(e) =>
+                                              updateVariantSizeRow(dv.id, r.id, "size", e.target.value)
+                                            }
+                                            placeholder={lang === "hi" ? "साइज" : "Size"}
+                                            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold"
+                                          />
+                                        </div>
+                                        <div className="col-span-3">
+                                          <input
+                                            type="number"
+                                            min="1"
+                                            value={r.mrp}
+                                            onChange={(e) =>
+                                              updateVariantSizeRow(dv.id, r.id, "mrp", e.target.value)
+                                            }
+                                            placeholder="MRP"
+                                            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold"
+                                          />
+                                        </div>
+                                        <div className="col-span-3">
+                                          <input
+                                            type="number"
+                                            required={pricingMode === "size"}
+                                            min="1"
+                                            value={r.price}
+                                            onChange={(e) =>
+                                              updateVariantSizeRow(dv.id, r.id, "price", e.target.value)
+                                            }
+                                            placeholder={lang === "hi" ? "प्राइस" : "Price"}
+                                            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold"
+                                          />
+                                        </div>
+                                        <div className="col-span-2 flex justify-end">
+                                          {rows.length > 1 && (
+                                            <button
+                                              type="button"
+                                              onClick={() => removeVariantSizeRow(dv.id, r.id)}
+                                              className="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-extrabold cursor-pointer"
+                                            >
+                                              ✕
+                                            </button>
+                                          )}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
                                 </div>
                               )}
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
 
