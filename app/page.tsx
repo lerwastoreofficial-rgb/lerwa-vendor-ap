@@ -1708,7 +1708,7 @@ export default function VendorDashboard() {
               </button>
             </form>
           </div>
-        )}
+
         {activeTab === "products" && activePopup?.type !== "add_product" && (
           <div className="space-y-3">
             <h2 className="text-base font-extrabold text-[#0B192C]">{text.addedListTitle}</h2>
