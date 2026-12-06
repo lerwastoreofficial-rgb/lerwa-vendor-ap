@@ -1674,7 +1674,7 @@ export default function VendorDashboard() {
                         <input type="number" min="1" required value={(dv as any).variantPrice || ""} onChange={(e) => updateDraftVariant(dv.id, { variantPrice: e.target.value } as any)} placeholder="₹ Price" className="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs font-bold bg-white" />
                       </div>
                     </div>
-                  )}
+
                         </div>
 
                         {!isFreeSizeCategory ? (
