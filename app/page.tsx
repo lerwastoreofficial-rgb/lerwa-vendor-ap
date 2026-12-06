@@ -855,7 +855,7 @@ export default function VendorDashboard() {
       setPricingMode("single");
       setPricingMode("single");
       setDraftVariants([
-        { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, variantMrp: "", variantPrice: "", sizePrices: {}, variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] },
+      setDraftVariants([{ id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] }]);
       ]);
       setShowAddForm(false);
       fetchVendorData(vendor.id);
