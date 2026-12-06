@@ -1651,15 +1651,7 @@ export default function VendorDashboard() {
                           />
                         <div className="mt-2"><label className="block text-[11px] font-bold text-slate-700 mb-1">{lang === "hi" ? "स्टॉक पीस (Stock Quantity) *" : "Stock Quantity (Pieces) *"}</label><input type="number" min="0" value={(dv as any).stockQty ?? "1"} onChange={(e) => updateDraftVariant(dv.id, { stockQty: e.target.value } as any)} placeholder="जैसे: 5" className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold" /></div>
                   {pricingMode === "color" && (
-                    <div className="mt-2 grid grid-cols-2 gap-2 bg-amber-50/70 p-2 rounded-lg border border-amber-200">
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-700 mb-0.5">{lang === "hi" ? "इस कलर का MRP *" : "Color MRP *"}</label>
-                        <input type="number" min="1" required value={(dv as any).variantMrp || ""} onChange={(e) => updateDraftVariant(dv.id, { variantMrp: e.target.value } as any)} placeholder="₹ MRP" className="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs font-bold bg-white" />
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-700 mb-0.5">{lang === "hi" ? "बेचने का दाम *" : "Selling Price *"}</label>
-                        <input type="number" min="1" required value={(dv as any).variantPrice || ""} onChange={(e) => updateDraftVariant(dv.id, { variantPrice: e.target.value } as any)} placeholder="₹ Price" className="w-full px-2.5 py-1.5 rounded border border-slate-300 text-xs font-bold bg-white" />
-                      </div>
+                    
                     </div>
                   )}
 
