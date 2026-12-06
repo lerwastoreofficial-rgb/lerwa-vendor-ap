@@ -1662,8 +1662,8 @@ export default function VendorDashboard() {
                       </div>
                     </div>
                   )}
-                  {pricingMode === "color" && (
-                    </div>
+
+
                   )}
                   {pricingMode === "color" && (
                     <div className="mt-2 grid grid-cols-2 gap-2 bg-amber-50/70 p-2 rounded-lg border border-amber-200">
