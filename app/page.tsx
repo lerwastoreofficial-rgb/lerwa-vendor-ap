@@ -415,8 +415,8 @@ export default function VendorDashboard() {
   const [mrp, setMrp] = useState("");
   const [price, setPrice] = useState("");
   const [pricingMode, setPricingMode] = useState<"single" | "color" | "size">("single");
-  const [pricingMode, setPricingMode] = useState<"single" | "color" | "size">("single");
-  const [pricingMode, setPricingMode] = useState<"single" | "color" | "size">("single");
+  
+  
   const [draftVariants, setDraftVariants] = useState<DraftVariant[]>([
     { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, variantMrp: "", variantPrice: "", sizePrices: {}, variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] },
   ]);
