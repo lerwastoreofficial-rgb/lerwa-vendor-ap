@@ -173,6 +173,7 @@ interface DraftVariant {
   id: string;
   colorName: string;
   sizesStr: string;
+  sizePrices?: Record<string, string>;
   files: File[];
   previews: string[];
 }
@@ -406,7 +407,7 @@ export default function VendorDashboard() {
   const [mrp, setMrp] = useState("");
   const [price, setPrice] = useState("");
   const [draftVariants, setDraftVariants] = useState<DraftVariant[]>([
-    { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", files: [], previews: [] },
+    { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", sizePrices: {}, files: [], previews: [] },
   ]);
 
   // Inline Edit Price states
@@ -645,7 +646,7 @@ export default function VendorDashboard() {
       {
         id: `v_${Date.now()}`,
         colorName: "", stockQty: "1",
-        sizesStr: "S, M, L, XL",
+        sizesStr: "S, M, L, XL", sizePrices: {},
         files: [],
         previews: [],
       },
@@ -755,6 +756,18 @@ export default function VendorDashboard() {
         category,
         color: allColorNames.join(", "),
         sizes: Array.from(allSizesSet).join(", "),
+        size_prices: (() => {
+          const sp: Record<string, number> = {};
+          for (const v of draftVariants) {
+            if (v.sizePrices) {
+              for (const [sz, val] of Object.entries(v.sizePrices)) {
+                const n = Number(val);
+                if (sz.trim() && n > 0) sp[sz.trim()] = n;
+              }
+            }
+          }
+          return sp;
+        })(),
         mrp: Number(mrp),
         stock: finalVariants.reduce((sum: number, v: any) => sum + (v.stock ?? 0), 0),
         price: Number(price),
@@ -774,7 +787,7 @@ export default function VendorDashboard() {
       setMrp("");
       setPrice("");
       setDraftVariants([
-        { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", files: [], previews: [] },
+        { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", sizePrices: {}, files: [], previews: [] },
       ]);
       setShowAddForm(false);
       fetchVendorData(vendor.id);
