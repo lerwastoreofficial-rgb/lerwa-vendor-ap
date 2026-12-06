@@ -412,7 +412,7 @@ export default function VendorDashboard() {
   
   
   const [draftVariants, setDraftVariants] = useState<DraftVariant[]>([
-    { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, variantMrp: "", variantPrice: "", sizePrices: {}, variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] },
+    { id: "v1", colorName: "", stockQty: "1", sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, files: [], previews: [] },
   ]);
 
   // Inline Edit Price states
@@ -651,7 +651,7 @@ export default function VendorDashboard() {
       {
         id: `v_${Date.now()}`,
         colorName: "", stockQty: "1",
-        sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {}, variantMrp: "", variantPrice: "", sizePrices: {}, variantMrp: "", variantPrice: "", sizePrices: {},
+        sizesStr: "S, M, L, XL", variantMrp: "", variantPrice: "", sizePrices: {},
         files: [],
         previews: [],
       },
