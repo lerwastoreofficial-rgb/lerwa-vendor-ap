@@ -783,7 +783,7 @@ export default function VendorDashboard() {
       } else {
         const rawSizes = dv.sizesStr
           .split(",")
-          .map((s) => s.trim())
+          .map((s: string) => s.trim())
           .filter(Boolean);
         const list = rawSizes.length > 0 ? rawSizes : ["Free Size"];
         sizeItems = list.map((sz) => {
