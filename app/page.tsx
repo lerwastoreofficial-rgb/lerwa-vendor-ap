@@ -25,6 +25,7 @@ interface SizeRowItem {
   size: string;
   mrp: string;
   price: string;
+  stock?: string;
 }
 
 const FREE_SIZE_CATEGORIES = [
