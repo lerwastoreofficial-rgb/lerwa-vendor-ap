@@ -6,7 +6,6 @@ type Lang = "hi" | "en";
 
 interface SizeStockItem {
   size: string;
-  stock?: string;
   in_stock: boolean;
   stock?: number;
 }
@@ -24,7 +23,6 @@ interface ColorVariant {
 interface SizeRowItem {
   id: string;
   size: string;
-  stock?: string;
   mrp: string;
   price: string;
 }
