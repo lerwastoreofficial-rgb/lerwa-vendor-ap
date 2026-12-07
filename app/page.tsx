@@ -2236,7 +2236,7 @@ export default function VendorDashboard() {
                                         type="number"
                                         value={editPrice}
                                         onChange={(e) => setEditPrice(e.target.value)}
-                                        placeholder="Price"
+                                        placeholder="Price" /><input type="number" min="0" value={r.stock ?? "1"} onChange={(e) => { const next = [...(dv.sizeRows || [])]; next[idx] = { ...next[idx], stock: e.target.value }; updateVariant(dv.id, { sizeRows: next }); }} placeholder="Stock" className="w-20 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900"
                                         className="w-24 px-2 py-1 text-xs border border-slate-300 rounded"
                                       />
                                       <button
