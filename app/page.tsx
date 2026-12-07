@@ -2088,14 +2088,14 @@ export default function VendorDashboard() {
                                 </div>
                               )}
 
-                              {/* BY SIZE: Size | MRP | Selling Price under each variant + '+' button */}
+                              {/* BY SIZE: Size | MRP | Price | Stock under each variant + '+' button */}
                               {pricingMode === "size" && (
                                 <div className="pt-2.5 border-t border-slate-200 space-y-2">
                                   <div className="flex items-center justify-between">
                                     <span className="text-[11px] font-extrabold text-slate-800">
                                       {lang === "hi"
                                         ? "साइज | MRP | सेलिंग प्राइस"
-                                        : "Size | MRP | Selling Price"}
+                                        : "Size | MRP | Price | Stock"}
                                     </span>
                                     <button
                                       type="button"
@@ -2145,7 +2145,7 @@ export default function VendorDashboard() {
                                             }
                                             placeholder={lang === "hi" ? "प्राइस" : "Price"}
                                             className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold"
-                                          />
+                                          /><input type="number" min="0" value={r.stock ?? "1"} onChange={(e) => updateVariantSizeRow(dv.id, r.id, "stock", e.target.value)} placeholder="Stock" className="w-16 px-2 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900" />
                                         </div>
                                         <div className="col-span-2 flex justify-end">
                                           {rows.length > 1 && (
