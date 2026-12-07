@@ -145,6 +145,7 @@ const T = {
   },
 };
 
+const __getVendorDisplaySizes = (prod: any, v: any) => { const mode = prod?.variant_pricing?.mode; const customKeys = Object.keys((prod?.variant_pricing?.sizes) || (prod?.size_prices) || {}).map((k) => String(k).trim()).filter(Boolean); const baseSizes = Array.isArray(v?.sizes) ? v.sizes : []; if (mode === "size" && customKeys.length > 0) { return customKeys.map((sz: string) => { const found = baseSizes.find((x: any) => String(x?.size || "").trim() === sz); return found ? { ...found, size: sz } : { size: sz, in_stock: Boolean(v?.in_stock), stock: v?.stock }; }); } return baseSizes; };
 function BrandLogo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   const [imgError, setImgError] = useState(false);
   const dims =
@@ -2353,7 +2354,7 @@ export default function VendorDashboard() {
 
                                           {!isFree && Array.isArray(v.sizes) && (
                                             <div className="flex flex-wrap gap-1">
-                                              {v.sizes.map((s) => (
+                                              {__getVendorDisplaySizes(p, v).map((s) => (
                                                 <button
                                                   key={s.size}
                                                   type="button"
