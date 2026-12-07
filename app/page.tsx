@@ -434,7 +434,7 @@ export default function VendorDashboard() {
   function updateVariantSizeRow(
     variantId: string,
     rowId: string,
-    field: "size" | "mrp" | "price",
+    field: "size" | "mrp" | "price" | "stock",
     val: string
   ) {
     setDraftVariants((prev) =>
