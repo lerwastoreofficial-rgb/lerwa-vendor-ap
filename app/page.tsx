@@ -6,6 +6,7 @@ type Lang = "hi" | "en";
 
 interface SizeStockItem {
   size: string;
+  stock?: string;
   in_stock: boolean;
   stock?: number;
 }
@@ -23,6 +24,7 @@ interface ColorVariant {
 interface SizeRowItem {
   id: string;
   size: string;
+  stock?: string;
   mrp: string;
   price: string;
 }
@@ -405,7 +407,7 @@ export default function VendorDashboard() {
       sizesStr: "S, M, L, XL",
       variantMrp: "",
       variantPrice: "",
-      sizeRows: [{ id: "sr_1", size: "", mrp: "", price: "" }],
+      sizeRows: [{ id: "sr_1", size: "", mrp: "", price: "", stock: "1" }],
       files: [],
       previews: [],
     },
@@ -418,12 +420,12 @@ export default function VendorDashboard() {
         const rows: SizeRowItem[] =
           Array.isArray(v.sizeRows) && v.sizeRows.length > 0
             ? v.sizeRows
-            : [{ id: `sr_${Date.now()}_0`, size: "", mrp: "", price: "" }];
+            : [{ id: `sr_${Date.now()}_0`, size: "", mrp: "", price: "", stock: "1" }];
         return {
           ...v,
           sizeRows: [
             ...rows,
-            { id: `sr_${Date.now()}_${rows.length}`, size: "", mrp: "", price: "" },
+            { id: `sr_${Date.now()}_${rows.length}`, size: "", mrp: "", price: "", stock: "1" },
           ],
         };
       })
@@ -442,7 +444,7 @@ export default function VendorDashboard() {
         const rows: SizeRowItem[] =
           Array.isArray(v.sizeRows) && v.sizeRows.length > 0
             ? v.sizeRows
-            : [{ id: `sr_${Date.now()}_0`, size: "", mrp: "", price: "" }];
+            : [{ id: `sr_${Date.now()}_0`, size: "", mrp: "", price: "", stock: "1" }];
         return {
           ...v,
           sizeRows: rows.map((r) => (r.id === rowId ? { ...r, [field]: val } : r)),
@@ -706,7 +708,7 @@ export default function VendorDashboard() {
         sizesStr: "S, M, L, XL",
         variantMrp: "",
         variantPrice: "",
-        sizeRows: [{ id: `sr_${Date.now()}_0`, size: "", mrp: "", price: "" }],
+        sizeRows: [{ id: `sr_${Date.now()}_0`, size: "", mrp: "", price: "", stock: "1" }],
         files: [],
         previews: [],
       },
@@ -883,7 +885,7 @@ export default function VendorDashboard() {
           sizesStr: "S, M, L, XL",
           variantMrp: "",
           variantPrice: "",
-          sizeRows: [{ id: `sr_${Date.now()}_0`, size: "", mrp: "", price: "" }],
+          sizeRows: [{ id: `sr_${Date.now()}_0`, size: "", mrp: "", price: "", stock: "1" }],
           files: [],
           previews: [],
         },
@@ -1903,7 +1905,7 @@ export default function VendorDashboard() {
                           const rows: SizeRowItem[] =
                             Array.isArray(dv.sizeRows) && dv.sizeRows.length > 0
                               ? dv.sizeRows
-                              : [{ id: `${dv.id}_r0`, size: "", mrp: "", price: "" }];
+                              : [{ id: `${dv.id}_r0`, size: "", mrp: "", price: "", stock: "1" }];
 
                           return (
                             <div
