@@ -2354,7 +2354,7 @@ export default function VendorDashboard() {
 
                                           {!isFree && Array.isArray(v.sizes) && (
                                             <div className="flex flex-wrap gap-1">
-                                              {__getVendorDisplaySizes(p, v).map((s) => (
+                                              {__getVendorDisplaySizes(p, v).map((s: any) => (
                                                 <button
                                                   key={s.size}
                                                   type="button"
