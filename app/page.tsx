@@ -1,5 +1,6 @@
-"use client";
-import { useState, useEffect, useRef } from "react";
+﻿"use client";
+
+import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "../lib/supabase";
 
 type Lang = "hi" | "en";
@@ -28,12 +29,38 @@ interface SizeRowItem {
   stock?: string;
 }
 
+interface DraftVariant {
+  stockQty?: string;
+  id: string;
+  colorName: string;
+  sizesStr: string;
+  variantMrp?: string;
+  variantPrice?: string;
+  sizeRows?: SizeRowItem[];
+  files: File[];
+  previews: string[];
+}
+
 const FREE_SIZE_CATEGORIES = [
   "Saree",
   "Gamcha & Lungi",
   "Dhoti & Dupatta",
   "Home & Bedsheet",
 ];
+
+const DELIVERY_QR_PREFIX = "LERWA_DELIVERY_QR";
+
+export function buildDeliveryQrPayload(orderId: string) {
+  const cleanId = String(orderId || "").trim();
+  let hash = 2166136261;
+  const seed = `${DELIVERY_QR_PREFIX}:${cleanId.toUpperCase()}:LERWA_STORE_SECRET`;
+  for (let i = 0; i < seed.length; i++) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const sig = (hash >>> 0).toString(16).toUpperCase().padStart(8, "0");
+  return `${DELIVERY_QR_PREFIX}|${cleanId}|${sig}`;
+}
 
 const T = {
   hi: {
@@ -46,7 +73,8 @@ const T = {
     passPh: "अपना पासवर्ड डालें",
     loginBtn: "लॉगिन करें",
     loggingIn: "जाँच हो रही है...",
-    invalidCred: "मोबाइल नंबर या पासवर्ड गलत है! कृपया सही जानकारी डालें या एडमिन से संपर्क करें।",
+    invalidCred:
+      "मोबाइल नंबर या पासवर्ड गलत है! कृपया सही जानकारी डालें या एडमिन से संपर्क करें।",
     logout: "लॉगआउट",
     tabProducts: "मेरे कपड़े (Products)",
     tabOrders: "ऑर्डर (Orders)",
@@ -61,8 +89,10 @@ const T = {
     priceLabel: "Selling Price (बेचने का दाम ₹) *",
     pricePh: "जैसे: 799",
     variantSectionTitle: "रंग और फ़ोटो जोड़ें (Color Variants) *",
-    variantHintFreeSize: "साड़ी/गमछा/लुंगी में हर रंग की फ़ोटो और नाम डालें — ग्राहक जिस थंबनेल पर क्लिक करेगा वही ऑर्डर होगा।",
-    variantHintSized: "जींस/शर्ट/बच्चों के कपड़ों में हर रंग की फ़ोटो, नाम और साइज़ (जैसे: 28, 30, 32 या S, M, L) लिखें।",
+    variantHintFreeSize:
+      "साड़ी/गमछा/लुंगी में हर रंग की फ़ोटो और नाम डालें — ग्राहक जिस थंबनेल पर क्लिक करेगा वही ऑर्डर होगा।",
+    variantHintSized:
+      "जींस/शर्ट/बच्चों के कपड़ों में हर रंग की फ़ोटो, नाम और साइज़ (जैसे: 28, 30, 32 या S, M, L) लिखें।",
     addVariantBtn: "+ एक और रंग जोड़ें",
     colorNameLabel: "रंग का नाम *",
     colorNamePh: "जैसे: Turquoise Blue, Dark Black, Maroon...",
@@ -74,7 +104,8 @@ const T = {
     publishBtn: "Publish Product (लिस्ट करें)",
     publishing: "फ़ोटो अपलोड और सेव हो रही है...",
     addedListTitle: "पहले से लिस्ट किए गए कपड़े (रंग व साइज़ स्टॉक कंट्रोल)",
-    noProducts: "अभी आपकी दुकान का कोई कपड़ा लिस्ट नहीं है। ऊपर '+ नया कपड़ा जोड़ें' पर क्लिक करें।",
+    noProducts:
+      "अभी आपकी दुकान का कोई कपड़ा लिस्ट नहीं है। ऊपर '+ नया कपड़ा जोड़ें' पर क्लिक करें।",
     inStock: "In Stock",
     outOfStock: "Out of Stock",
     editPrice: "दाम बदलें",
@@ -88,7 +119,8 @@ const T = {
     markPacked: "Mark Packed (पैक हो गया)",
     markDispatched: "Mark Dispatched (भेज दिया)",
     alertNeedVariant: "कृपया कम से कम 1 रंग और उसकी फ़ोटो ज़रूर चुनें।",
-    alertSuccess: "बधाई हो! आपका कपड़ा रंग और साइज़ विकल्पों के साथ लाइव हो गया है।",
+    alertSuccess:
+      "बधाई हो! आपका कपड़ा रंग और साइज़ विकल्पों के साथ लाइव हो गया है।",
   },
   en: {
     brandSub: "Seller & Vendor Portal",
@@ -100,7 +132,8 @@ const T = {
     passPh: "Enter your password",
     loginBtn: "Sign In",
     loggingIn: "Verifying...",
-    invalidCred: "Invalid mobile number or password! Please check or contact Admin.",
+    invalidCred:
+      "Invalid mobile number or password! Please check or contact Admin.",
     logout: "Logout",
     tabProducts: "Added Products",
     tabOrders: "Orders",
@@ -115,8 +148,10 @@ const T = {
     priceLabel: "Selling Price (₹) *",
     pricePh: "e.g., 799",
     variantSectionTitle: "Add Color Variants & Photos *",
-    variantHintFreeSize: "For Saree/Gamcha/Lungi: add each color photo & name. Whatever thumbnail customer clicks gets ordered.",
-    variantHintSized: "For Jeans/Shirts/Kids: add each color photo, name & sizes (e.g., 28, 30, 32 or S, M, L).",
+    variantHintFreeSize:
+      "For Saree/Gamcha/Lungi: add each color photo & name. Whatever thumbnail customer clicks gets ordered.",
+    variantHintSized:
+      "For Jeans/Shirts/Kids: add each color photo, name & sizes (e.g., 28, 30, 32 or S, M, L).",
     addVariantBtn: "+ Add Another Color",
     colorNameLabel: "Color Name *",
     colorNamePh: "e.g., Turquoise Blue, Dark Black, Maroon...",
@@ -128,7 +163,8 @@ const T = {
     publishBtn: "Publish Product",
     publishing: "Uploading photos & publishing...",
     addedListTitle: "Added Products (Color & Size Stock Control)",
-    noProducts: "No products listed yet. Click '+ Add Product' above to publish your first item.",
+    noProducts:
+      "No products listed yet. Click '+ Add Product' above to publish your first item.",
     inStock: "In Stock",
     outOfStock: "Out of Stock",
     editPrice: "Edit Price",
@@ -142,11 +178,32 @@ const T = {
     markPacked: "Mark Packed",
     markDispatched: "Mark Dispatched",
     alertNeedVariant: "Please add at least 1 color with its photo.",
-    alertSuccess: "Success! Your product is now live with color & size options.",
+    alertSuccess:
+      "Success! Your product is now live with color & size options.",
   },
 };
 
-const __getVendorDisplaySizes = (prod: any, v: any) => { const mode = prod?.variant_pricing?.mode; const customKeys = Object.keys((prod?.variant_pricing?.sizes) || (prod?.size_prices) || {}).map((k) => String(k).trim()).filter(Boolean); const baseSizes = Array.isArray(v?.sizes) ? v.sizes : []; if (mode === "size" && customKeys.length > 0) { return customKeys.map((sz: string) => { const found = baseSizes.find((x: any) => String(x?.size || "").trim() === sz); return found ? { ...found, size: sz } : { size: sz, in_stock: Boolean(v?.in_stock), stock: v?.stock }; }); } return baseSizes; };
+const getVendorDisplaySizes = (prod: any, v: any) => {
+  const mode = prod?.variant_pricing?.mode;
+  const customKeys = Object.keys(
+    prod?.variant_pricing?.sizes || prod?.size_prices || {}
+  )
+    .map((k) => String(k).trim())
+    .filter(Boolean);
+  const baseSizes = Array.isArray(v?.sizes) ? v.sizes : [];
+  if (mode === "size" && customKeys.length > 0) {
+    return customKeys.map((sz: string) => {
+      const found = baseSizes.find(
+        (x: any) => String(x?.size || "").trim() === sz
+      );
+      return found
+        ? { ...found, size: sz }
+        : { size: sz, in_stock: Boolean(v?.in_stock), stock: v?.stock };
+    });
+  }
+  return baseSizes;
+};
+
 function BrandLogo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   const [imgError, setImgError] = useState(false);
   const dims =
@@ -176,18 +233,6 @@ function BrandLogo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
   );
 }
 
-interface DraftVariant {
-  stockQty?: string;
-  id: string;
-  colorName: string;
-  sizesStr: string;
-  variantMrp?: string;
-  variantPrice?: string;
-  sizeRows?: SizeRowItem[];
-  files: File[];
-  previews: string[];
-}
-
 export default function VendorDashboard() {
   const [lang, setLang] = useState<Lang | null>(null);
   const [vendor, setVendor] = useState<any>(null);
@@ -199,11 +244,18 @@ export default function VendorDashboard() {
   const [loggingIn, setLoggingIn] = useState(false);
 
   const [showNotifMenu, setShowNotifMenu] = useState(false);
-  const [authIdentity, setAuthIdentity] = useState<{ email?: string; phone?: string }>({});
+  const [authIdentity, setAuthIdentity] = useState<{
+    email?: string;
+    phone?: string;
+  }>({});
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
       if (data?.user) {
-        setAuthIdentity({ email: data.user.email || "", phone: data.user.phone || "" });
+        setAuthIdentity({
+          email: data.user.email || "",
+          phone: data.user.phone || "",
+        });
       }
     });
   }, []);
@@ -283,22 +335,32 @@ export default function VendorDashboard() {
   const [savingProfilePass, setSavingProfilePass] = useState(false);
   const [newOrderToast, setNewOrderToast] = useState<string | null>(null);
   const [stylishSuccessMsg, setStylishSuccessMsg] = useState<string | null>(null);
+
   const showStylishSuccess = (msg: string) => {
     setStylishSuccessMsg(msg);
     setTimeout(() => {
       setStylishSuccessMsg((prev) => (prev === msg ? null : prev));
     }, 3500);
   };
+
   const [prevOrderIds, setPrevOrderIds] = useState<string[] | null>(null);
 
   async function handleProfilePasswordUpdate(e: React.FormEvent) {
     e.preventDefault();
     if (!profileNewPass || profileNewPass.length < 4) {
-      alert(lang === "hi" ? "कम से कम 4 अक्षर का पासवर्ड डालें" : "Enter at least 4 characters");
+      alert(
+        lang === "hi"
+          ? "कम से कम 4 अक्षर का पासवर्ड डालें"
+          : "Enter at least 4 characters"
+      );
       return;
     }
     if (profileNewPass !== profileConfirmPass) {
-      alert(lang === "hi" ? "दोनों पासवर्ड मेल नहीं खा रहे हैं" : "Passwords do not match");
+      alert(
+        lang === "hi"
+          ? "दोनों पासवर्ड मेल नहीं खा रहे हैं"
+          : "Passwords do not match"
+      );
       return;
     }
     setSavingProfilePass(true);
@@ -308,9 +370,17 @@ export default function VendorDashboard() {
       .eq("id", vendor.id);
     setSavingProfilePass(false);
     if (error) {
-      alert(lang === "hi" ? "पासवर्ड अपडेट नहीं हो पाया" : "Failed to update password");
+      alert(
+        lang === "hi"
+          ? "पासवर्ड अपडेट नहीं हो पाया"
+          : "Failed to update password"
+      );
     } else {
-      showStylishSuccess(lang === "hi" ? "पासवर्ड सफलतापूर्वक बदल गया!" : "Password changed successfully!");
+      showStylishSuccess(
+        lang === "hi"
+          ? "पासवर्ड सफलतापूर्वक बदल गया!"
+          : "Password changed successfully!"
+      );
       setProfileNewPass("");
       setProfileConfirmPass("");
       setShowChangePassModal(false);
@@ -324,7 +394,8 @@ export default function VendorDashboard() {
   function playNewOrderAlert() {
     if (!soundEnabled) return;
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioCtx =
+        window.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
         const ctx = new AudioCtx();
         const osc = ctx.createOscillator();
@@ -373,11 +444,15 @@ export default function VendorDashboard() {
       return;
     }
     const brandNewOrders = orders.filter(
-      (o: any) => !(prevOrderIds || []).includes(String(o.id)) && (!o.status || o.status === "Pending")
+      (o: any) =>
+        !(prevOrderIds || []).includes(String(o.id)) &&
+        (!o.status || o.status === "Pending")
     );
     if (brandNewOrders.length > 0 && soundEnabled) {
       const latest = brandNewOrders[0];
-      setNewOrderToast(`New Order: ${latest.product_name || "Item"} (Qty: ${latest.quantity || 1})`);
+      setNewOrderToast(
+        `New Order: ${latest.product_name || "Item"} (Qty: ${latest.quantity || 1})`
+      );
       playNewOrderAlert();
       setTimeout(() => setNewOrderToast(null), 8000);
     }
@@ -387,16 +462,16 @@ export default function VendorDashboard() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // Selected Order for Detailed View & Shipping Label / Invoice Generation
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [showBillPreview, setShowBillPreview] = useState(false);
 
-  // Add Product form states
   const [name, setName] = useState("");
   const [category, setCategory] = useState("Saree");
   const [mrp, setMrp] = useState("");
   const [price, setPrice] = useState("");
-  const [pricingMode, setPricingMode] = useState<"single" | "color" | "size">("single");
+  const [pricingMode, setPricingMode] = useState<"single" | "color" | "size">(
+    "single"
+  );
 
   const [draftVariants, setDraftVariants] = useState<DraftVariant[]>([
     {
@@ -424,7 +499,13 @@ export default function VendorDashboard() {
           ...v,
           sizeRows: [
             ...rows,
-            { id: `sr_${Date.now()}_${rows.length}`, size: "", mrp: "", price: "", stock: "1" },
+            {
+              id: `sr_${Date.now()}_${rows.length}`,
+              size: "",
+              mrp: "",
+              price: "",
+              stock: "1",
+            },
           ],
         };
       })
@@ -446,7 +527,9 @@ export default function VendorDashboard() {
             : [{ id: `sr_${Date.now()}_0`, size: "", mrp: "", price: "", stock: "1" }];
         return {
           ...v,
-          sizeRows: rows.map((r) => (r.id === rowId ? { ...r, [field]: val } : r)),
+          sizeRows: rows.map((r) =>
+            r.id === rowId ? { ...r, [field]: val } : r
+          ),
         };
       })
     );
@@ -463,7 +546,6 @@ export default function VendorDashboard() {
     );
   }
 
-  // Inline Edit Price states
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editPrice, setEditPrice] = useState("");
 
@@ -549,7 +631,8 @@ export default function VendorDashboard() {
   }
 
   function getOrderMeta(order: any) {
-    const photo = order.selected_image || order.products?.image_url || "/logo.jpg";
+    const photo =
+      order.selected_image || order.products?.image_url || "/logo.jpg";
     const color =
       order.selected_color ||
       order.products?.color?.split(",")[0]?.trim() ||
@@ -574,15 +657,7 @@ export default function VendorDashboard() {
 
   function getSecureDeliveryQrUrl(orderObj: any) {
     const rawId = String(orderObj?.id || "");
-    const shortCode = rawId.slice(0, 8).toUpperCase();
-    let hash = 0;
-    const secretSeed = "LERWA_SECURE_2027_" + rawId;
-    for (let i = 0; i < secretSeed.length; i++) {
-      hash = (hash << 5) - hash + secretSeed.charCodeAt(i);
-      hash |= 0;
-    }
-    const sig = Math.abs(hash).toString(36).toUpperCase();
-    const payload = "LERWA-DELIVERY-V1|" + rawId + "|" + shortCode + "|" + sig;
+    const payload = buildDeliveryQrPayload(rawId);
     return (
       "https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=" +
       encodeURIComponent(payload)
@@ -636,7 +711,11 @@ export default function VendorDashboard() {
               <div class="brand">LERWA STORE</div>
               <div style="font-size:10px;">Order ID: <strong>${shortOrderId}</strong> • ${orderDate}</div>
             </div>
-            <div class="cod-badge">${(order.payment_method || "COD").includes("COD") ? "COD: ₹" + order.total_amount : "PREPAID"}</div>
+            <div class="cod-badge">${
+              (order.payment_method || "COD").includes("COD")
+                ? "COD: ₹" + order.total_amount
+                : "PREPAID"
+            }</div>
           </div>
 
           <div class="section">
@@ -649,7 +728,9 @@ export default function VendorDashboard() {
 
           <div class="section">
             <div class="title">Sold By (विक्रेता):</div>
-            <div><strong>${vendor?.shop_name || "Lerwa Partner Seller"}</strong> (${vendor?.owner_name || ""})</div>
+            <div><strong>${vendor?.shop_name || "Lerwa Partner Seller"}</strong> (${
+      vendor?.owner_name || ""
+    })</div>
           </div>
 
           <div class="section">
@@ -665,8 +746,12 @@ export default function VendorDashboard() {
               </thead>
               <tbody>
                 <tr>
-                  <td><strong>${order.product_name || order.products?.name || "Apparel"}</strong></td>
-                  <td>Color: <strong>${meta.color}</strong><br/>Size: <strong>${meta.size}</strong></td>
+                  <td><strong>${
+                    order.product_name || order.products?.name || "Apparel"
+                  }</strong></td>
+                  <td>Color: <strong>${meta.color}</strong><br/>Size: <strong>${
+      meta.size
+    }</strong></td>
                   <td>${order.quantity}</td>
                   <td>₹${order.total_amount}</td>
                 </tr>
@@ -679,7 +764,9 @@ export default function VendorDashboard() {
           </div>
 
           <div style="margin-top:10px; padding-top:8px; border-top:1.5px dashed #444; text-align:center;">
-            <img src="${getSecureDeliveryQrUrl(order)}" alt="Lerwa Delivery QR" style="width:105px; height:105px; border:1.5px solid #000; padding:3px; background:#fff;" />
+            <img src="${getSecureDeliveryQrUrl(
+              order
+            )}" alt="Lerwa Delivery QR" style="width:105px; height:105px; border:1.5px solid #000; padding:3px; background:#fff;" />
             <div style="font-size:9px; font-weight:900; letter-spacing:0.6px; margin-top:3px;">LERWA DELIVERY APP ONLY • SCAN TO VERIFY</div>
           </div>
           <div class="footer">
@@ -732,7 +819,9 @@ export default function VendorDashboard() {
     const text = T[lang || "hi"];
     if (!vendor?.id) return;
 
-    const validDrafts = draftVariants.filter((v) => v.files && v.files.length > 0);
+    const validDrafts = draftVariants.filter(
+      (v) => v.files && v.files.length > 0
+    );
     if (validDrafts.length === 0) {
       alert(text.alertNeedVariant);
       return;
@@ -742,7 +831,6 @@ export default function VendorDashboard() {
     const finalVariants: ColorVariant[] = [];
     const allImageUrls: string[] = [];
     const allColorNames: string[] = [];
-    const allSizesSet = new Set<string>();
 
     for (let i = 0; i < validDrafts.length; i++) {
       const dv = validDrafts[i];
@@ -751,7 +839,9 @@ export default function VendorDashboard() {
       for (let j = 0; j < Math.min(4, dv.files.length); j++) {
         const file = dv.files[j];
         const fileExt = file.name.split(".").pop() || "jpg";
-        const fileName = `${vendor.id}_${Date.now()}_${i}_${j}_${Math.random().toString(36).slice(2, 7)}.${fileExt}`;
+        const fileName = `${vendor.id}_${Date.now()}_${i}_${j}_${Math.random()
+          .toString(36)
+          .slice(2, 7)}.${fileExt}`;
 
         const { error: uploadError } = await supabase.storage
           .from("product-images")
@@ -780,17 +870,17 @@ export default function VendorDashboard() {
       let sizeItems: SizeStockItem[] = [];
       if (isFreeSizeCategory) {
         sizeItems = [{ size: "Free Size", in_stock: qty > 0, stock: qty }];
-        allSizesSet.add("Free Size");
       } else {
         const rawSizes = dv.sizesStr
           .split(",")
           .map((s: string) => s.trim())
           .filter(Boolean);
         const list = rawSizes.length > 0 ? rawSizes : ["Free Size"];
-        sizeItems = list.map((sz) => {
-          allSizesSet.add(sz);
-          return { size: sz, in_stock: qty > 0, stock: qty };
-        });
+        sizeItems = list.map((sz) => ({
+          size: sz,
+          in_stock: qty > 0,
+          stock: qty,
+        }));
       }
 
       allColorNames.push(cName);
@@ -805,7 +895,8 @@ export default function VendorDashboard() {
       });
     }
 
-    const computedSizePrices: Record<string, { mrp: number; price: number }> = {};
+    const computedSizePrices: Record<string, { mrp: number; price: number }> =
+      {};
     const flatSizePrices: Record<string, number> = {};
     if (pricingMode === "size") {
       for (const dv of draftVariants) {
@@ -821,7 +912,8 @@ export default function VendorDashboard() {
       }
     }
 
-    const computedColorPrices: Record<string, { mrp: number; price: number }> = {};
+    const computedColorPrices: Record<string, { mrp: number; price: number }> =
+      {};
     if (pricingMode === "color") {
       draftVariants.forEach((v, idx) => {
         const cKey = (v.colorName || `Color ${idx + 1}`).trim();
@@ -857,7 +949,10 @@ export default function VendorDashboard() {
           sizes: computedSizePrices,
         },
         size_prices: flatSizePrices,
-        stock: finalVariants.reduce((sum: number, v: any) => sum + (v.stock ?? 0), 0),
+        stock: finalVariants.reduce(
+          (sum: number, v: any) => sum + (v.stock ?? 0),
+          0
+        ),
         mrp: fallbackMrp,
         price: fallbackPrice,
         image_url: allImageUrls[0],
@@ -902,11 +997,18 @@ export default function VendorDashboard() {
     if (!error && vendor?.id) fetchVendorData(vendor.id);
   }
 
-  async function updateVariantQty(product: any, variantId: string, delta: number) {
-    const variants: ColorVariant[] = Array.isArray(product.variants) ? product.variants : [];
+  async function updateVariantQty(
+    product: any,
+    variantId: string,
+    delta: number
+  ) {
+    const variants: ColorVariant[] = Array.isArray(product.variants)
+      ? product.variants
+      : [];
     const updated = variants.map((v: any) => {
       if (v.id !== variantId) return v;
-      const cur = typeof v.stock === "number" ? v.stock : v.in_stock ? 1 : 0;
+      const cur =
+        typeof v.stock === "number" ? v.stock : v.in_stock ? 1 : 0;
       const next = Math.max(0, cur + delta);
       const newSizes = Array.isArray(v.sizes)
         ? v.sizes.map((s: any, idx: number) =>
@@ -925,13 +1027,22 @@ export default function VendorDashboard() {
     );
     const { error } = await supabase
       .from("products")
-      .update({ variants: updated, in_stock: anyInStock, stock: totalStock })
+      .update({
+        variants: updated,
+        in_stock: anyInStock,
+        stock: totalStock,
+      })
       .eq("id", product.id);
     if (!error) {
       setProducts((prev: any[]) =>
         prev.map((item) =>
           item.id === product.id
-            ? { ...item, variants: updated, in_stock: anyInStock, stock: totalStock }
+            ? {
+                ...item,
+                variants: updated,
+                in_stock: anyInStock,
+                stock: totalStock,
+              }
             : item
         )
       );
@@ -939,7 +1050,9 @@ export default function VendorDashboard() {
   }
 
   async function toggleVariantColorStock(product: any, variantId: string) {
-    const variants: ColorVariant[] = Array.isArray(product.variants) ? product.variants : [];
+    const variants: ColorVariant[] = Array.isArray(product.variants)
+      ? product.variants
+      : [];
     const updated = variants.map((v) =>
       v.id === variantId ? { ...v, in_stock: !v.in_stock } : v
     );
@@ -951,8 +1064,14 @@ export default function VendorDashboard() {
     if (!error && vendor?.id) fetchVendorData(vendor.id);
   }
 
-  async function toggleVariantSizeStock(product: any, variantId: string, sizeLabel: string) {
-    const variants: ColorVariant[] = Array.isArray(product.variants) ? product.variants : [];
+  async function toggleVariantSizeStock(
+    product: any,
+    variantId: string,
+    sizeLabel: string
+  ) {
+    const variants: ColorVariant[] = Array.isArray(product.variants)
+      ? product.variants
+      : [];
     const updated = variants.map((v) => {
       if (v.id !== variantId) return v;
       const newSizes = v.sizes.map((s) =>
@@ -990,10 +1109,14 @@ export default function VendorDashboard() {
       .eq("id", productId);
     if (!error) {
       setProducts((prev: any[]) =>
-        prev.map((item) => (item.id === productId ? { ...item, is_deleted: true } : item))
+        prev.map((item) =>
+          item.id === productId ? { ...item, is_deleted: true } : item
+        )
       );
       showStylishSuccess(
-        lang === "hi" ? "प्रोडक्ट सफलतापूर्वक डिलीट हो गया!" : "Product Moved to Deleted List!"
+        lang === "hi"
+          ? "प्रोडक्ट सफलतापूर्वक डिलीट हो गया!"
+          : "Product Moved to Deleted List!"
       );
     }
     if (error) {
@@ -1076,7 +1199,9 @@ export default function VendorDashboard() {
             <h1 className="text-2xl font-extrabold text-white tracking-wide mt-3">
               LERWA <span className="text-[#D4AF37]">STORE</span>
             </h1>
-            <p className="text-xs text-[#D4AF37] font-semibold mt-1">{text.loginTitle}</p>
+            <p className="text-xs text-[#D4AF37] font-semibold mt-1">
+              {text.loginTitle}
+            </p>
           </div>
 
           <form onSubmit={handleVendorLogin} className="p-6 space-y-4">
@@ -1158,7 +1283,11 @@ export default function VendorDashboard() {
       {newOrderToast && (
         <div
           onClick={() => {
-            openCategoryPopup("orders", lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS", "Pending");
+            openCategoryPopup(
+              "orders",
+              lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS",
+              "Pending"
+            );
             setNewOrderToast(null);
           }}
           className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-emerald-600 text-white px-4 py-3 rounded-2xl shadow-xl border border-emerald-400 flex items-center justify-between gap-3 cursor-pointer animate-bounce"
@@ -1169,14 +1298,17 @@ export default function VendorDashboard() {
               <p className="text-xs font-black uppercase tracking-wider">
                 Received New Order • नया ऑर्डर प्राप्त हुआ
               </p>
-              <p className="text-xs font-semibold text-emerald-100">{newOrderToast}</p>
+              <p className="text-xs font-semibold text-emerald-100">
+                {newOrderToast}
+              </p>
             </div>
           </div>
-          <span className="text-xs font-black bg-white/20 px-2 py-1 rounded-lg">VIEW</span>
+          <span className="text-xs font-black bg-white/20 px-2 py-1 rounded-lg">
+            VIEW
+          </span>
         </div>
       )}
 
-      {/* TOP BRAND HEADER */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200 px-3 sm:px-4 py-3 shadow-sm">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -1211,7 +1343,6 @@ export default function VendorDashboard() {
               />
             )}
 
-            {/* NOTIFICATION BELL */}
             <div className="relative">
               <button
                 type="button"
@@ -1236,9 +1367,13 @@ export default function VendorDashboard() {
                     d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
                   />
                 </svg>
-                {orders.filter((o: any) => !o.status || o.status === "Pending").length > 0 && (
+                {orders.filter((o: any) => !o.status || o.status === "Pending")
+                  .length > 0 && (
                   <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-600 text-white text-[10px] font-black flex items-center justify-center shadow">
-                    {orders.filter((o: any) => !o.status || o.status === "Pending").length}
+                    {
+                      orders.filter((o: any) => !o.status || o.status === "Pending")
+                        .length
+                    }
                   </span>
                 )}
               </button>
@@ -1262,9 +1397,12 @@ export default function VendorDashboard() {
                       <span>{soundEnabled ? "ON" : "OFF"}</span>
                     </button>
                   </div>
-                  {orders.filter((o: any) => !o.status || o.status === "Pending").length === 0 ? (
+                  {orders.filter((o: any) => !o.status || o.status === "Pending")
+                    .length === 0 ? (
                     <p className="text-xs text-slate-400 py-4 text-center font-semibold">
-                      {lang === "hi" ? "कोई नया पेंडिंग ऑर्डर नहीं है" : "No new pending orders"}
+                      {lang === "hi"
+                        ? "कोई नया पेंडिंग ऑर्डर नहीं है"
+                        : "No new pending orders"}
                     </p>
                   ) : (
                     <div className="max-h-60 overflow-y-auto space-y-1.5">
@@ -1285,7 +1423,8 @@ export default function VendorDashboard() {
                             className="w-full text-left p-2 rounded-xl bg-amber-50/70 hover:bg-amber-100 border border-amber-200/70 transition cursor-pointer"
                           >
                             <p className="text-xs font-black text-slate-900 truncate">
-                              {o.product_name || "New Order"} (Qty: {o.quantity || 1})
+                              {o.product_name || "New Order"} (Qty:{" "}
+                              {o.quantity || 1})
                             </p>
                             <p className="text-[11px] font-bold text-emerald-700">
                               ₹{o.total_amount} • {o.payment_method || "COD"}
@@ -1298,7 +1437,6 @@ export default function VendorDashboard() {
               )}
             </div>
 
-            {/* PROFILE BUTTON & MENU */}
             <div className="relative">
               <button
                 type="button"
@@ -1334,11 +1472,17 @@ export default function VendorDashboard() {
                     <p className="text-xs font-extrabold text-slate-900 truncate mt-0.5">
                       {vendor?.shop_name || vendor?.name || "Lerwa Vendor"}
                     </p>
-                    {(vendor?.phone || vendor?.mobile || vendor?.whatsapp || authIdentity.phone) && (
+                    {(vendor?.phone ||
+                      vendor?.mobile ||
+                      vendor?.whatsapp ||
+                      authIdentity.phone) && (
                       <p className="text-[11px] font-bold text-slate-700 mt-1 flex items-center gap-1.5 break-all">
                         <span>📱</span>
                         <span>
-                          {vendor?.phone || vendor?.mobile || vendor?.whatsapp || authIdentity.phone}
+                          {vendor?.phone ||
+                            vendor?.mobile ||
+                            vendor?.whatsapp ||
+                            authIdentity.phone}
                         </span>
                       </p>
                     )}
@@ -1350,7 +1494,9 @@ export default function VendorDashboard() {
                     )}
                   </div>
                   <div className="px-3 py-2 border-b border-slate-100">
-                    <p className="text-xs font-black text-slate-900 truncate">{vendor.shop_name}</p>
+                    <p className="text-xs font-black text-slate-900 truncate">
+                      {vendor.shop_name}
+                    </p>
                     <p className="text-[11px] font-semibold text-slate-500 truncate">
                       {vendor.owner_name}
                     </p>
@@ -1366,7 +1512,9 @@ export default function VendorDashboard() {
                     className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
                   >
                     <span>🔑</span>
-                    <span>{lang === "hi" ? "पासवर्ड बदलें" : "Change Password"}</span>
+                    <span>
+                      {lang === "hi" ? "पासवर्ड बदलें" : "Change Password"}
+                    </span>
                   </button>
 
                   <button
@@ -1379,7 +1527,9 @@ export default function VendorDashboard() {
                     className="w-full text-left px-3 py-2 rounded-xl hover:bg-slate-100 text-xs font-bold text-slate-800 flex items-center gap-2 cursor-pointer"
                   >
                     <span>❓</span>
-                    <span>{lang === "hi" ? "सहायता और सपोर्ट" : "Help & Support"}</span>
+                    <span>
+                      {lang === "hi" ? "सहायता और सपोर्ट" : "Help & Support"}
+                    </span>
                   </button>
 
                   <div className="border-t border-slate-100 pt-1">
@@ -1403,7 +1553,6 @@ export default function VendorDashboard() {
         </div>
       </header>
 
-      {/* CHANGE PASSWORD MODAL */}
       {showChangePassModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-4">
@@ -1435,7 +1584,9 @@ export default function VendorDashboard() {
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">
-                  {lang === "hi" ? "नया पासवर्ड दोबारा डालें" : "Confirm New Password"}
+                  {lang === "hi"
+                    ? "नया पासवर्ड दोबारा डालें"
+                    : "Confirm New Password"}
                 </label>
                 <input
                   type="password"
@@ -1462,13 +1613,14 @@ export default function VendorDashboard() {
         </div>
       )}
 
-      {/* HELP & SUPPORT MODAL */}
       {showHelpModal && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-slate-900">
-                {lang === "hi" ? "Lerwa Store वेंडर सहायता" : "Lerwa Store Vendor Help"}
+                {lang === "hi"
+                  ? "Lerwa Store वेंडर सहायता"
+                  : "Lerwa Store Vendor Help"}
               </h3>
               <button
                 type="button"
@@ -1499,14 +1651,14 @@ export default function VendorDashboard() {
       )}
 
       <main className="max-w-5xl mx-auto px-4 py-5 space-y-5">
-        {/* VENDOR IDENTITY BANNER */}
         <div className="bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border border-amber-200/80 rounded-2xl px-4 py-3 flex items-center justify-between shadow-sm">
           <div>
             <span className="text-[10px] font-extrabold uppercase tracking-widest text-amber-700 block">
               VENDOR
             </span>
             <p className="text-sm sm:text-base font-black text-slate-900">
-              {vendor.shop_name} <span className="text-amber-600">•</span> {vendor.owner_name}
+              {vendor.shop_name}{" "}
+              <span className="text-amber-600">•</span> {vendor.owner_name}
             </p>
           </div>
           <span className="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-extrabold">
@@ -1514,7 +1666,6 @@ export default function VendorDashboard() {
           </span>
         </div>
 
-        {/* 1. PRODUCT SECTION */}
         <section className="space-y-2.5">
           <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
             {lang === "hi" ? "प्रोडक्ट" : "PRODUCT"}
@@ -1530,7 +1681,9 @@ export default function VendorDashboard() {
               }
               className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
             >
-              <span className="text-lg font-black text-emerald-700 block leading-none">+</span>
+              <span className="text-lg font-black text-emerald-700 block leading-none">
+                +
+              </span>
               <span className="text-[11px] sm:text-xs font-extrabold text-emerald-950 block mt-2">
                 {lang === "hi" ? "नया प्रोडक्ट जोड़ें" : "ADD PRODUCT"}
               </span>
@@ -1572,7 +1725,6 @@ export default function VendorDashboard() {
           </div>
         </section>
 
-        {/* 2. ORDER SECTION */}
         <section className="space-y-2.5">
           <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
             {lang === "hi" ? "ऑर्डर" : "ORDER"}
@@ -1590,7 +1742,10 @@ export default function VendorDashboard() {
               className="p-3.5 rounded-2xl bg-amber-50 hover:bg-amber-100 active:scale-95 border border-amber-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-xl font-black text-amber-800 block leading-none">
-                {orders.filter((o: any) => !o.status || o.status === "Pending").length}
+                {
+                  orders.filter((o: any) => !o.status || o.status === "Pending")
+                    .length
+                }
               </span>
               <span className="text-[11px] font-extrabold text-amber-950 block mt-2">
                 {lang === "hi" ? "नया ऑर्डर" : "RECENT ORDER"}
@@ -1707,7 +1862,6 @@ export default function VendorDashboard() {
           </div>
         </section>
 
-        {/* 3. PAYMENT SECTION (UNCLICKABLE) */}
         <section className="space-y-2.5">
           <h2 className="text-xs font-black tracking-widest text-slate-500 uppercase px-1">
             {lang === "hi" ? "पेमेंट (भुगतान)" : "PAYMENT"}
@@ -1715,7 +1869,9 @@ export default function VendorDashboard() {
           <div className="p-4 rounded-2xl bg-white border border-slate-200 shadow-sm flex items-center justify-between select-none pointer-events-none">
             <div>
               <p className="text-sm font-black text-slate-800">
-                {lang === "hi" ? "वेंडर भुगतान और सेटलमेंट" : "VENDOR PAYOUT & SETTLEMENT"}
+                {lang === "hi"
+                  ? "वेंडर भुगतान और सेटलमेंट"
+                  : "VENDOR PAYOUT & SETTLEMENT"}
               </p>
               <p className="text-xs font-semibold text-slate-400 mt-0.5">
                 Payment settlement details will appear here soon
@@ -1727,7 +1883,6 @@ export default function VendorDashboard() {
           </div>
         </section>
 
-        {/* FULL-SCREEN CATEGORY POPUP PAGE */}
         {activePopup && (
           <div className="fixed inset-0 z-40 bg-slate-50 overflow-y-auto">
             <div className="sticky top-0 z-20 bg-white border-b border-slate-200 px-4 py-3 shadow-xs">
@@ -1751,7 +1906,6 @@ export default function VendorDashboard() {
             </div>
 
             <div className="max-w-5xl mx-auto px-4 py-5 pb-24 space-y-5">
-              {/* COMPLETE ADD PRODUCT FORM */}
               {showAddForm && (
                 <div className="bg-white rounded-2xl shadow-lg border-2 border-[#D4AF37] overflow-hidden">
                   <div className="bg-[#0B192C] px-4 py-3 text-[#D4AF37] font-bold text-sm">
@@ -1793,7 +1947,9 @@ export default function VendorDashboard() {
                           <option value="Home & Bedsheet">
                             Home & Bedsheet (चादर / पर्दे - बिना साइज़)
                           </option>
-                          <option value="Suit & Kurti">Suit & Kurti (सूट / कुर्ती)</option>
+                          <option value="Suit & Kurti">
+                            Suit & Kurti (सूट / कुर्ती)
+                          </option>
                           <option value="Lehenga">Lehenga (लहंगा)</option>
                           <option value="Men Shirt & T-Shirt">
                             Men Shirt & T-Shirt (शर्ट / टी-शर्ट)
@@ -1801,7 +1957,9 @@ export default function VendorDashboard() {
                           <option value="Men Jeans & Trouser">
                             Men Jeans & Trouser (जींस / पैंट)
                           </option>
-                          <option value="Kids Wear">Kids Wear (बच्चों के कपड़े)</option>
+                          <option value="Kids Wear">
+                            Kids Wear (बच्चों के कपड़े)
+                          </option>
                           <option value="Girls Jeans & Trouser">
                             Girls Jeans & Trouser (लड़कियों के जींस / पैंट)
                           </option>
@@ -1843,7 +2001,6 @@ export default function VendorDashboard() {
                       </div>
                     </div>
 
-                    {/* ADD COLOR VARIANTS & PHOTOS + PRICING MODES */}
                     <div className="p-4 rounded-xl border-2 border-amber-300 bg-amber-50/40 space-y-4">
                       {pricingMode === "single" && (
                         <div className="p-3 rounded-xl bg-white border border-amber-300 shadow-2xs space-y-2.5">
@@ -1904,7 +2061,15 @@ export default function VendorDashboard() {
                           const rows: SizeRowItem[] =
                             Array.isArray(dv.sizeRows) && dv.sizeRows.length > 0
                               ? dv.sizeRows
-                              : [{ id: `${dv.id}_r0`, size: "", mrp: "", price: "", stock: "1" }];
+                              : [
+                                  {
+                                    id: `${dv.id}_r0`,
+                                    size: "",
+                                    mrp: "",
+                                    price: "",
+                                    stock: "1",
+                                  },
+                                ];
 
                           return (
                             <div
@@ -1913,7 +2078,8 @@ export default function VendorDashboard() {
                             >
                               <div className="flex items-center justify-between">
                                 <span className="text-xs font-extrabold text-[#0B192C] bg-amber-100 px-2.5 py-0.5 rounded-full">
-                                  Color Variant #{idx + 1} {idx === 0 ? "(Main)" : ""}
+                                  Color Variant #{idx + 1}{" "}
+                                  {idx === 0 ? "(Main)" : ""}
                                 </span>
                                 {draftVariants.length > 1 && (
                                   <button
@@ -1949,8 +2115,12 @@ export default function VendorDashboard() {
                                             <button
                                               type="button"
                                               onClick={() => {
-                                                const nf = dv.files.filter((_, x) => x !== pIdx);
-                                                const np = dv.previews.filter((_, x) => x !== pIdx);
+                                                const nf = dv.files.filter(
+                                                  (_, x) => x !== pIdx
+                                                );
+                                                const np = dv.previews.filter(
+                                                  (_, x) => x !== pIdx
+                                                );
                                                 updateDraftVariant(dv.id, {
                                                   files: nf,
                                                   previews: np,
@@ -1976,12 +2146,19 @@ export default function VendorDashboard() {
                                         multiple
                                         required={dv.files.length === 0}
                                         onChange={(e) => {
-                                          const picked = Array.from(e.target.files || []);
+                                          const picked = Array.from(
+                                            e.target.files || []
+                                          );
                                           if (picked.length === 0) return;
-                                          const combinedFiles = [...dv.files, ...picked].slice(0, 4);
+                                          const combinedFiles = [
+                                            ...dv.files,
+                                            ...picked,
+                                          ].slice(0, 4);
                                           const combinedPreviews = [
                                             ...dv.previews,
-                                            ...picked.map((f) => URL.createObjectURL(f)),
+                                            ...picked.map((f) =>
+                                              URL.createObjectURL(f)
+                                            ),
                                           ].slice(0, 4);
                                           updateDraftVariant(dv.id, {
                                             files: combinedFiles,
@@ -2004,7 +2181,9 @@ export default function VendorDashboard() {
                                     required
                                     value={dv.colorName}
                                     onChange={(e) =>
-                                      updateDraftVariant(dv.id, { colorName: e.target.value })
+                                      updateDraftVariant(dv.id, {
+                                        colorName: e.target.value,
+                                      })
                                     }
                                     placeholder={text.colorNamePh}
                                     className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
@@ -2020,7 +2199,9 @@ export default function VendorDashboard() {
                                       min="0"
                                       value={dv.stockQty ?? "1"}
                                       onChange={(e) =>
-                                        updateDraftVariant(dv.id, { stockQty: e.target.value })
+                                        updateDraftVariant(dv.id, {
+                                          stockQty: e.target.value,
+                                        })
                                       }
                                       placeholder="जैसे: 5"
                                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
@@ -2038,7 +2219,9 @@ export default function VendorDashboard() {
                                       required
                                       value={dv.sizesStr}
                                       onChange={(e) =>
-                                        updateDraftVariant(dv.id, { sizesStr: e.target.value })
+                                        updateDraftVariant(dv.id, {
+                                          sizesStr: e.target.value,
+                                        })
                                       }
                                       placeholder={text.sizesInputPh}
                                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold"
@@ -2051,7 +2234,6 @@ export default function VendorDashboard() {
                                 )}
                               </div>
 
-                              {/* BY COLOR: MRP and Selling Price column under each variant */}
                               {pricingMode === "color" && (
                                 <div className="pt-2.5 border-t border-slate-200 space-y-2.5">
                                   <div>
@@ -2063,7 +2245,9 @@ export default function VendorDashboard() {
                                       min="1"
                                       value={dv.variantMrp ?? ""}
                                       onChange={(e) =>
-                                        updateDraftVariant(dv.id, { variantMrp: e.target.value })
+                                        updateDraftVariant(dv.id, {
+                                          variantMrp: e.target.value,
+                                        })
                                       }
                                       placeholder={text.mrpPh}
                                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
@@ -2079,7 +2263,9 @@ export default function VendorDashboard() {
                                       min="1"
                                       value={dv.variantPrice ?? ""}
                                       onChange={(e) =>
-                                        updateDraftVariant(dv.id, { variantPrice: e.target.value })
+                                        updateDraftVariant(dv.id, {
+                                          variantPrice: e.target.value,
+                                        })
                                       }
                                       placeholder={text.pricePh}
                                       className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-bold"
@@ -2088,13 +2274,12 @@ export default function VendorDashboard() {
                                 </div>
                               )}
 
-                              {/* BY SIZE: Size | MRP | Price | Stock under each variant + '+' button */}
                               {pricingMode === "size" && (
                                 <div className="pt-2.5 border-t border-slate-200 space-y-2">
                                   <div className="flex items-center justify-between">
                                     <span className="text-[11px] font-extrabold text-slate-800">
                                       {lang === "hi"
-                                        ? "साइज | MRP | सेलिंग प्राइस"
+                                        ? "साइज | MRP | सेलिंग प्राइस | स्टॉक"
                                         : "Size | MRP | Price | Stock"}
                                     </span>
                                     <button
@@ -2109,16 +2294,26 @@ export default function VendorDashboard() {
 
                                   <div className="space-y-2">
                                     {rows.map((r) => (
-                                      <div key={r.id} className="grid grid-cols-12 gap-1.5 items-center">
-                                        <div className="col-span-4">
+                                      <div
+                                        key={r.id}
+                                        className="grid grid-cols-12 gap-1.5 items-center"
+                                      >
+                                        <div className="col-span-3">
                                           <input
                                             type="text"
                                             required={pricingMode === "size"}
                                             value={r.size}
                                             onChange={(e) =>
-                                              updateVariantSizeRow(dv.id, r.id, "size", e.target.value)
+                                              updateVariantSizeRow(
+                                                dv.id,
+                                                r.id,
+                                                "size",
+                                                e.target.value
+                                              )
                                             }
-                                            placeholder={lang === "hi" ? "साइज" : "Size"}
+                                            placeholder={
+                                              lang === "hi" ? "साइज" : "Size"
+                                            }
                                             className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold"
                                           />
                                         </div>
@@ -2128,30 +2323,61 @@ export default function VendorDashboard() {
                                             min="1"
                                             value={r.mrp}
                                             onChange={(e) =>
-                                              updateVariantSizeRow(dv.id, r.id, "mrp", e.target.value)
+                                              updateVariantSizeRow(
+                                                dv.id,
+                                                r.id,
+                                                "mrp",
+                                                e.target.value
+                                              )
                                             }
                                             placeholder="MRP"
                                             className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold"
                                           />
                                         </div>
-                                        <div className="col-span-3">
+                                        <div className="col-span-2">
                                           <input
                                             type="number"
                                             required={pricingMode === "size"}
                                             min="1"
                                             value={r.price}
                                             onChange={(e) =>
-                                              updateVariantSizeRow(dv.id, r.id, "price", e.target.value)
+                                              updateVariantSizeRow(
+                                                dv.id,
+                                                r.id,
+                                                "price",
+                                                e.target.value
+                                              )
                                             }
-                                            placeholder={lang === "hi" ? "प्राइस" : "Price"}
+                                            placeholder={
+                                              lang === "hi" ? "प्राइस" : "Price"
+                                            }
                                             className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold"
-                                          /><input type="number" min="0" value={r.stock ?? "1"} onChange={(e) => updateVariantSizeRow(dv.id, r.id, "stock", e.target.value)} placeholder="Stock" className="w-16 px-2 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900" />
+                                          />
+                                        </div>
+                                        <div className="col-span-2">
+                                          <input
+                                            type="number"
+                                            min="0"
+                                            value={r.stock ?? "1"}
+                                            onChange={(e) =>
+                                              updateVariantSizeRow(
+                                                dv.id,
+                                                r.id,
+                                                "stock",
+                                                e.target.value
+                                              )
+                                            }
+                                            placeholder="Stock"
+                                            className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-900"
+                                          />
                                         </div>
                                         <div className="col-span-2 flex justify-end">
                                           {rows.length > 1 && (
                                             <button
                                               type="button"
-                                              onClick={() => removeVariantSizeRow(dv.id, r.id)}
+                                              onClick={() =>
+                                                removeVariantSizeRow(dv.id, r.id)
+                                              }
                                               className="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-extrabold cursor-pointer"
                                             >
                                               ✕
@@ -2180,10 +2406,11 @@ export default function VendorDashboard() {
                 </div>
               )}
 
-              {/* ADDED PRODUCTS LIST */}
               {activeTab === "products" && activePopup?.type !== "add_product" && (
                 <div className="space-y-3">
-                  <h2 className="text-base font-extrabold text-[#0B192C]">{text.addedListTitle}</h2>
+                  <h2 className="text-base font-extrabold text-[#0B192C]">
+                    {text.addedListTitle}
+                  </h2>
 
                   {products.length === 0 ? (
                     <div className="bg-white rounded-xl p-8 text-center text-slate-500 text-sm border border-slate-200">
@@ -2198,10 +2425,14 @@ export default function VendorDashboard() {
                             : !p.is_deleted
                         )
                         .map((p) => {
-                          const variants: ColorVariant[] = Array.isArray(p.variants)
+                          const variants: ColorVariant[] = Array.isArray(
+                            p.variants
+                          )
                             ? p.variants
                             : [];
-                          const isFree = FREE_SIZE_CATEGORIES.includes(p.category);
+                          const isFree = FREE_SIZE_CATEGORIES.includes(
+                            p.category
+                          );
 
                           return (
                             <div
@@ -2217,7 +2448,9 @@ export default function VendorDashboard() {
 
                                 <div className="flex-1 min-w-0 space-y-1.5">
                                   <div className="flex items-start justify-between gap-2">
-                                    <h3 className="font-bold text-slate-900 text-sm">{p.name}</h3>
+                                    <h3 className="font-bold text-slate-900 text-sm">
+                                      {p.name}
+                                    </h3>
                                     <span
                                       className={`px-2 py-0.5 rounded-full text-[11px] font-bold flex-shrink-0 ${
                                         p.in_stock
@@ -2225,18 +2458,24 @@ export default function VendorDashboard() {
                                           : "bg-red-100 text-red-700"
                                       }`}
                                     >
-                                      {p.in_stock ? text.inStock : text.outOfStock}
+                                      {p.in_stock
+                                        ? text.inStock
+                                        : text.outOfStock}
                                     </span>
                                   </div>
 
-                                  <p className="text-xs text-slate-500">{p.category}</p>
+                                  <p className="text-xs text-slate-500">
+                                    {p.category}
+                                  </p>
 
                                   {editingId === p.id ? (
                                     <div className="flex flex-wrap items-center gap-2 pt-1">
                                       <input
                                         type="number"
                                         value={editPrice}
-                                        onChange={(e) => setEditPrice(e.target.value)}
+                                        onChange={(e) =>
+                                          setEditPrice(e.target.value)
+                                        }
                                         className="w-24 px-2 py-1 text-xs border border-slate-300 rounded"
                                       />
                                       <button
@@ -2249,7 +2488,7 @@ export default function VendorDashboard() {
                                       <button
                                         type="button"
                                         onClick={() => setEditingId(null)}
-                                        className="px-2 py-1 rounded bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                                        className="px-2.5 py-1 rounded bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
                                       >
                                         {text.cancel}
                                       </button>
@@ -2268,7 +2507,9 @@ export default function VendorDashboard() {
                                       onClick={() => toggleStock(p.id, p.in_stock)}
                                       className="px-2.5 py-1 rounded-md border border-slate-300 text-xs font-bold text-slate-700 cursor-pointer"
                                     >
-                                      {p.in_stock ? text.outOfStock : text.inStock}
+                                      {p.in_stock
+                                        ? text.outOfStock
+                                        : text.inStock}
                                     </button>
                                     <button
                                       type="button"
@@ -2320,7 +2561,9 @@ export default function VendorDashboard() {
                                             </span>
                                             <button
                                               type="button"
-                                              onClick={() => toggleVariantColorStock(p, v.id)}
+                                              onClick={() =>
+                                                toggleVariantColorStock(p, v.id)
+                                              }
                                               className={`px-2 py-0.5 rounded text-[10px] font-extrabold cursor-pointer ${
                                                 v.in_stock
                                                   ? "bg-emerald-600 text-white"
@@ -2329,21 +2572,36 @@ export default function VendorDashboard() {
                                             >
                                               <span
                                                 className="inline-flex items-center gap-1.5"
-                                                onClick={(e) => e.stopPropagation()}
+                                                onClick={(e) =>
+                                                  e.stopPropagation()
+                                                }
                                               >
                                                 <span
-                                                  onClick={() => updateVariantQty(p, v.id, -1)}
+                                                  onClick={() =>
+                                                    updateVariantQty(
+                                                      p,
+                                                      v.id,
+                                                      -1
+                                                    )
+                                                  }
                                                   className="px-1.5 bg-black/25 rounded font-black"
                                                 >
                                                   -
                                                 </span>
                                                 <span>
                                                   {v.in_stock
-                                                    ? `In Stock (${typeof v.stock === "number" ? v.stock : 1})`
+                                                    ? `In Stock (${
+                                                        typeof v.stock ===
+                                                        "number"
+                                                          ? v.stock
+                                                          : 1
+                                                      })`
                                                     : "Out of Stock (0)"}
                                                 </span>
                                                 <span
-                                                  onClick={() => updateVariantQty(p, v.id, 1)}
+                                                  onClick={() =>
+                                                    updateVariantQty(p, v.id, 1)
+                                                  }
                                                   className="px-1.5 bg-black/25 rounded font-black"
                                                 >
                                                   +
@@ -2352,26 +2610,34 @@ export default function VendorDashboard() {
                                             </button>
                                           </div>
 
-                                          {!isFree && Array.isArray(v.sizes) && (
-                                            <div className="flex flex-wrap gap-1">
-                                              {__getVendorDisplaySizes(p, v).map((s: any) => (
-                                                <button
-                                                  key={s.size}
-                                                  type="button"
-                                                  onClick={() =>
-                                                    toggleVariantSizeStock(p, v.id, s.size)
-                                                  }
-                                                  className={`px-2 py-0.5 rounded text-[10px] font-extrabold border cursor-pointer ${
-                                                    s.in_stock && v.in_stock
-                                                      ? "bg-white text-slate-900 border-slate-400"
-                                                      : "bg-slate-100 text-slate-400 border-dashed border-slate-300 line-through"
-                                                  }`}
-                                                >
-                                                  {s.size}
-                                                </button>
-                                              ))}
-                                            </div>
-                                          )}
+                                          {!isFree &&
+                                            Array.isArray(v.sizes) && (
+                                              <div className="flex flex-wrap gap-1">
+                                                {getVendorDisplaySizes(
+                                                  p,
+                                                  v
+                                                ).map((s: any) => (
+                                                  <button
+                                                    key={s.size}
+                                                    type="button"
+                                                    onClick={() =>
+                                                      toggleVariantSizeStock(
+                                                        p,
+                                                        v.id,
+                                                        s.size
+                                                      )
+                                                    }
+                                                    className={`px-2 py-0.5 rounded text-[10px] font-extrabold border cursor-pointer ${
+                                                      s.in_stock && v.in_stock
+                                                        ? "bg-white text-slate-900 border-slate-400"
+                                                        : "bg-slate-100 text-slate-400 border-dashed border-slate-300 line-through"
+                                                    }`}
+                                                  >
+                                                    {s.size}
+                                                  </button>
+                                                ))}
+                                              </div>
+                                            )}
                                         </div>
                                       </div>
                                     ))}
@@ -2386,10 +2652,11 @@ export default function VendorDashboard() {
                 </div>
               )}
 
-              {/* ORDER NOTIFICATION CARDS */}
               {activeTab === "orders" && (
                 <div className="space-y-3">
-                  <h2 className="text-base font-extrabold text-[#0B192C]">{text.ordersTitle}</h2>
+                  <h2 className="text-base font-extrabold text-[#0B192C]">
+                    {text.ordersTitle}
+                  </h2>
 
                   {orders.length === 0 ? (
                     <div className="bg-white rounded-xl p-8 text-center text-slate-500 text-sm border border-slate-200">
@@ -2407,7 +2674,9 @@ export default function VendorDashboard() {
                         )
                         .map((order) => {
                           const meta = getOrderMeta(order);
-                          const shortId = `LS-${String(order.id).slice(0, 6).toUpperCase()}`;
+                          const shortId = `LS-${String(order.id)
+                            .slice(0, 6)
+                            .toUpperCase()}`;
 
                           return (
                             <div
@@ -2421,7 +2690,11 @@ export default function VendorDashboard() {
                               <div className="flex items-start gap-3.5">
                                 <img
                                   src={meta.photo}
-                                  alt={order.product_name || order.products?.name || "Product"}
+                                  alt={
+                                    order.product_name ||
+                                    order.products?.name ||
+                                    "Product"
+                                  }
                                   className="w-20 h-24 rounded-xl object-contain border-2 border-[#D4AF37] bg-white flex-shrink-0"
                                 />
 
@@ -2436,8 +2709,12 @@ export default function VendorDashboard() {
                                   </div>
 
                                   <h3 className="text-base font-extrabold text-slate-900 leading-snug">
-                                    {order.product_name || order.products?.name || "Product"}{" "}
-                                    <span className="text-amber-700">(Qty: {order.quantity})</span>
+                                    {order.product_name ||
+                                      order.products?.name ||
+                                      "Product"}{" "}
+                                    <span className="text-amber-700">
+                                      (Qty: {order.quantity})
+                                    </span>
                                   </h3>
 
                                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
@@ -2451,7 +2728,8 @@ export default function VendorDashboard() {
 
                                   <div className="flex items-center justify-between pt-1">
                                     <span className="text-sm font-extrabold text-emerald-700">
-                                      ₹{order.total_amount} • {order.payment_method || "COD"}
+                                      ₹{order.total_amount} •{" "}
+                                      {order.payment_method || "COD"}
                                     </span>
                                     <span className="text-xs font-extrabold text-[#0B192C] underline">
                                       {text.viewOrderBtn}
@@ -2471,11 +2749,12 @@ export default function VendorDashboard() {
         )}
       </main>
 
-      {/* ORDER DETAIL & SHIPPING LABEL + INVOICE MODAL */}
       {selectedOrder &&
         (() => {
           const meta = getOrderMeta(selectedOrder);
-          const shortOrderId = `LS-${String(selectedOrder.id).slice(0, 8).toUpperCase()}`;
+          const shortOrderId = `LS-${String(selectedOrder.id)
+            .slice(0, 8)
+            .toUpperCase()}`;
           const orderDate = selectedOrder.created_at
             ? new Date(selectedOrder.created_at).toLocaleString("en-IN", {
                 day: "2-digit",
@@ -2517,9 +2796,13 @@ export default function VendorDashboard() {
                       className="w-20 h-24 rounded-xl object-contain bg-white border-2 border-[#0B192C] flex-shrink-0"
                     />
                     <div className="space-y-1.5">
-                      <p className="text-[11px] font-bold text-slate-500">{orderDate}</p>
+                      <p className="text-[11px] font-bold text-slate-500">
+                        {orderDate}
+                      </p>
                       <h4 className="text-base font-extrabold text-slate-900">
-                        {selectedOrder.product_name || selectedOrder.products?.name || "Product"}{" "}
+                        {selectedOrder.product_name ||
+                          selectedOrder.products?.name ||
+                          "Product"}{" "}
                         (x{selectedOrder.quantity})
                       </h4>
                       <div className="flex flex-wrap gap-1.5">
@@ -2531,7 +2814,8 @@ export default function VendorDashboard() {
                         </span>
                       </div>
                       <p className="text-sm font-extrabold text-emerald-800">
-                        कुल राशि: ₹{selectedOrder.total_amount} ({selectedOrder.payment_method || "COD"})
+                        कुल राशि: ₹{selectedOrder.total_amount} (
+                        {selectedOrder.payment_method || "COD"})
                       </p>
                     </div>
                   </div>
@@ -2585,7 +2869,9 @@ export default function VendorDashboard() {
                             </div>
                           </div>
                           <span className="px-2.5 py-1 border-2 border-slate-900 font-black text-xs">
-                            {(selectedOrder.payment_method || "COD").includes("COD")
+                            {(selectedOrder.payment_method || "COD").includes(
+                              "COD"
+                            )
                               ? `COD: ₹${selectedOrder.total_amount}`
                               : "PREPAID"}
                           </span>
@@ -2600,7 +2886,8 @@ export default function VendorDashboard() {
                           </div>
                           <div>Mobile: +91 {selectedOrder.customer_phone}</div>
                           <div>
-                            {meta.cleanAddress} — <strong>PIN: {selectedOrder.pincode}</strong>
+                            {meta.cleanAddress} —{" "}
+                            <strong>PIN: {selectedOrder.pincode}</strong>
                           </div>
                         </div>
 
@@ -2614,12 +2901,18 @@ export default function VendorDashboard() {
                         <table className="w-full border-collapse border border-slate-800 text-[11px]">
                           <thead>
                             <tr className="bg-slate-100">
-                              <th className="border border-slate-800 p-1.5 text-left">Product</th>
+                              <th className="border border-slate-800 p-1.5 text-left">
+                                Product
+                              </th>
                               <th className="border border-slate-800 p-1.5 text-left">
                                 Color / Size
                               </th>
-                              <th className="border border-slate-800 p-1.5 text-center">Qty</th>
-                              <th className="border border-slate-800 p-1.5 text-right">Total</th>
+                              <th className="border border-slate-800 p-1.5 text-center">
+                                Qty
+                              </th>
+                              <th className="border border-slate-800 p-1.5 text-right">
+                                Total
+                              </th>
                             </tr>
                           </thead>
                           <tbody>
@@ -2648,7 +2941,8 @@ export default function VendorDashboard() {
                               Lerwa Delivery Secure QR
                             </div>
                             <div className="text-[9px] text-slate-600 mt-0.5">
-                              Unique Order Verification Code (Only scans inside Lerwa Delivery App)
+                              Unique Order Verification Code (Only scans inside
+                              Lerwa Delivery App)
                             </div>
                           </div>
                           <img
@@ -2664,7 +2958,9 @@ export default function VendorDashboard() {
                   <div className="pt-2 border-t border-slate-200 flex gap-2.5">
                     <button
                       type="button"
-                      onClick={() => updateOrderStatus(selectedOrder.id, "Packed")}
+                      onClick={() =>
+                        updateOrderStatus(selectedOrder.id, "Packed")
+                      }
                       disabled={
                         selectedOrder.status === "Packed" ||
                         selectedOrder.status === "Dispatched" ||
@@ -2676,7 +2972,9 @@ export default function VendorDashboard() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => updateOrderStatus(selectedOrder.id, "Dispatched")}
+                      onClick={() =>
+                        updateOrderStatus(selectedOrder.id, "Dispatched")
+                      }
                       disabled={
                         selectedOrder.status === "Dispatched" ||
                         selectedOrder.status === "Delivered"
