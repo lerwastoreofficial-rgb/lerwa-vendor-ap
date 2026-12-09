@@ -464,6 +464,7 @@ export default function VendorDashboard() {
 
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [showBillPreview, setShowBillPreview] = useState(false);
+  const [updatingOrderStatus, setUpdatingOrderStatus] = useState(false);
 
   const [name, setName] = useState("");
   const [category, setCategory] = useState("Saree");
@@ -1127,11 +1128,71 @@ export default function VendorDashboard() {
   }
 
   async function updateOrderStatus(orderId: string, newStatus: string) {
+    if (updatingOrderStatus) return;
+
+    const currentOrder =
+      orders.find((o: any) => String(o.id) === String(orderId)) || selectedOrder;
+    const curNorm = String(currentOrder?.status || "")
+      .toLowerCase()
+      .trim();
+    const targetNorm = newStatus.toLowerCase().trim();
+
+    // Prevent invalid or duplicate transitions that could overwrite order state
+    if (
+      curNorm === targetNorm ||
+      curNorm === "delivered" ||
+      curNorm === "out_for_delivery" ||
+      curNorm === "out for delivery" ||
+      curNorm === "cancelled" ||
+      curNorm === "canceled" ||
+      (targetNorm === "packed" &&
+        (curNorm === "packed" || curNorm === "dispatched")) ||
+      (targetNorm === "dispatched" && curNorm === "dispatched")
+    ) {
+      return;
+    }
+
+    setUpdatingOrderStatus(true);
+    const nowIso = new Date().toISOString();
+    const updatePayload: Record<string, any> = {
+      status: newStatus,
+      updated_at: nowIso,
+    };
+    if (targetNorm === "packed") {
+      updatePayload.packed_at = nowIso;
+    }
+    if (targetNorm === "dispatched") {
+      updatePayload.dispatched_at = nowIso;
+      updatePayload.delivery_qr_code = buildDeliveryQrPayload(String(orderId));
+    }
+
     const { error } = await supabase
       .from("orders")
-      .update({ status: newStatus })
+      .update(updatePayload)
       .eq("id", orderId);
-    if (!error && vendor?.id) fetchVendorData(vendor.id);
+
+    setUpdatingOrderStatus(false);
+
+    if (error) {
+      alert("Status update error: " + error.message);
+      return;
+    }
+
+    // Immediately lock the clicked button in state and sync orders list
+    setOrders((prev: any[]) =>
+      prev.map((o: any) =>
+        String(o.id) === String(orderId) ? { ...o, ...updatePayload } : o
+      )
+    );
+    setSelectedOrder((prev: any) =>
+      prev && String(prev.id) === String(orderId)
+        ? { ...prev, ...updatePayload }
+        : prev
+    );
+
+    if (vendor?.id) {
+      await fetchVendorData(vendor.id);
+    }
   }
 
   if (initializing) {
@@ -2765,6 +2826,28 @@ export default function VendorDashboard() {
               })
             : "";
 
+          const stNorm = String(selectedOrder.status || "")
+            .toLowerCase()
+            .trim();
+          const isPackedLocked =
+            updatingOrderStatus ||
+            stNorm === "packed" ||
+            stNorm === "dispatched" ||
+            stNorm === "out_for_delivery" ||
+            stNorm === "out for delivery" ||
+            stNorm === "delivered" ||
+            stNorm === "cancelled" ||
+            stNorm === "canceled";
+
+          const isDispatchedLocked =
+            updatingOrderStatus ||
+            stNorm === "dispatched" ||
+            stNorm === "out_for_delivery" ||
+            stNorm === "out for delivery" ||
+            stNorm === "delivered" ||
+            stNorm === "cancelled" ||
+            stNorm === "canceled";
+
           return (
             <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
               <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl border-2 border-[#D4AF37]">
@@ -2958,30 +3041,35 @@ export default function VendorDashboard() {
                   <div className="pt-2 border-t border-slate-200 flex gap-2.5">
                     <button
                       type="button"
-                      onClick={() =>
-                        updateOrderStatus(selectedOrder.id, "Packed")
-                      }
-                      disabled={
-                        selectedOrder.status === "Packed" ||
-                        selectedOrder.status === "Dispatched" ||
-                        selectedOrder.status === "Delivered"
-                      }
-                      className="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold cursor-pointer disabled:opacity-40"
+                      onClick={() => updateOrderStatus(selectedOrder.id, "Packed")}
+                      disabled={isPackedLocked}
+                      aria-disabled={isPackedLocked}
+                      className={`flex-1 py-2.5 rounded-xl text-white text-xs font-extrabold transition ${
+                        isPackedLocked
+                          ? "bg-slate-400 opacity-50 cursor-not-allowed pointer-events-none"
+                          : "bg-amber-500 hover:bg-amber-600 cursor-pointer"
+                      }`}
                     >
-                      {text.markPacked}
+                      {stNorm === "packed" || isPackedLocked
+                        ? `✓ ${text.markPacked}`
+                        : text.markPacked}
                     </button>
                     <button
                       type="button"
                       onClick={() =>
                         updateOrderStatus(selectedOrder.id, "Dispatched")
                       }
-                      disabled={
-                        selectedOrder.status === "Dispatched" ||
-                        selectedOrder.status === "Delivered"
-                      }
-                      className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer disabled:opacity-40"
+                      disabled={isDispatchedLocked}
+                      aria-disabled={isDispatchedLocked}
+                      className={`flex-1 py-2.5 rounded-xl text-white text-xs font-extrabold transition ${
+                        isDispatchedLocked
+                          ? "bg-slate-400 opacity-50 cursor-not-allowed pointer-events-none"
+                          : "bg-emerald-600 hover:bg-emerald-700 cursor-pointer"
+                      }`}
                     >
-                      {text.markDispatched}
+                      {stNorm === "dispatched" || isDispatchedLocked
+                        ? `✓ ${text.markDispatched}`
+                        : text.markDispatched}
                     </button>
                   </div>
                 </div>
