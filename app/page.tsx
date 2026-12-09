@@ -1137,7 +1137,6 @@ export default function VendorDashboard() {
       .trim();
     const targetNorm = newStatus.toLowerCase().trim();
 
-    // Prevent invalid or duplicate transitions that could overwrite order state
     if (
       curNorm === targetNorm ||
       curNorm === "delivered" ||
@@ -1153,18 +1152,9 @@ export default function VendorDashboard() {
     }
 
     setUpdatingOrderStatus(true);
-    const nowIso = new Date().toISOString();
     const updatePayload: Record<string, any> = {
       status: newStatus,
-      updated_at: nowIso,
     };
-    if (targetNorm === "packed") {
-      updatePayload.packed_at = nowIso;
-    }
-    if (targetNorm === "dispatched") {
-      updatePayload.dispatched_at = nowIso;
-      updatePayload.delivery_qr_code = buildDeliveryQrPayload(String(orderId));
-    }
 
     const { error } = await supabase
       .from("orders")
@@ -1178,7 +1168,6 @@ export default function VendorDashboard() {
       return;
     }
 
-    // Immediately lock the clicked button in state and sync orders list
     setOrders((prev: any[]) =>
       prev.map((o: any) =>
         String(o.id) === String(orderId) ? { ...o, ...updatePayload } : o
