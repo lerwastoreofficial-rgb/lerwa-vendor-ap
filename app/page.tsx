@@ -470,6 +470,7 @@ export default function VendorDashboard() {
 
   const [name, setName] = useState("");
   const [category, setCategory] = useState("Saree");
+  const [winterSubCategory, setWinterSubCategory] = useState<"Mens" | "Womens" | "Kids">("Mens");
   const [mrp, setMrp] = useState("");
   const [price, setPrice] = useState("");
   const [pricingMode, setPricingMode] = useState<"single" | "color" | "size">(
@@ -1098,7 +1099,7 @@ export default function VendorDashboard() {
     const { error: insertError } = await supabase.from("products").insert([
       {
         vendor_id: vendor.id,
-        name: name.trim(),
+        name: category === "Winter" && !name.trim().startsWith("[Winter -") ? `[Winter - ${winterSubCategory}] ${name.trim()}` : name.trim(),
         category,
         color: allColorNames.join(", "),
         variant_pricing: {
@@ -1126,6 +1127,7 @@ export default function VendorDashboard() {
     } else {
       showStylishSuccess(text.alertSuccess);
       setName("");
+      setWinterSubCategory("Mens");
       setMrp("");
       setPrice("");
       setPricingMode("single");
@@ -2182,6 +2184,7 @@ export default function VendorDashboard() {
                           <option value="Women Undergarments">
                             Women Undergarments (वूमेंस अंडरगारमेंट्स / ब्रा-पैंटी)
                           </option>
+                          <option value="Winter">Winter (सर्दियों के कपड़े)</option>
                         </select>
                       </div>
 
