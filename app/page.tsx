@@ -349,6 +349,10 @@ export default function VendorDashboard() {
     orderStatus?: string;
   } | null>(null);
 
+  const [selectedOrder, setSelectedOrder] = useState<any>(null);
+  const [showBillPreview, setShowBillPreview] = useState(false);
+  const [updatingOrderStatus, setUpdatingOrderStatus] = useState(false);
+
   function openCategoryPopup(
     type: "add_product" | "total_products" | "deleted_products" | "orders",
     title: string,
@@ -372,6 +376,11 @@ export default function VendorDashboard() {
 
   useEffect(() => {
     const onPopState = () => {
+      if (selectedOrder) {
+        setSelectedOrder(null);
+        setShowBillPreview(false);
+        return;
+      }
       if (activePopup) {
         setActivePopup(null);
         setShowAddForm(false);
@@ -379,7 +388,7 @@ export default function VendorDashboard() {
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [activePopup]);
+  }, [activePopup, selectedOrder]);
 
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   useEffect(() => {
@@ -525,10 +534,6 @@ export default function VendorDashboard() {
 
   const [showAddForm, setShowAddForm] = useState(false);
   const [loading, setLoading] = useState(false);
-
-  const [selectedOrder, setSelectedOrder] = useState<any>(null);
-  const [showBillPreview, setShowBillPreview] = useState(false);
-  const [updatingOrderStatus, setUpdatingOrderStatus] = useState(false);
 
   const [name, setName] = useState("");
   const [mainCategory, setMainCategory] = useState<MainCategory>("Women");
@@ -3062,6 +3067,12 @@ export default function VendorDashboard() {
                               onClick={() => {
                                 setSelectedOrder(order);
                                 setShowBillPreview(false);
+                                if (typeof window !== "undefined") {
+                                  window.history.pushState(
+                                    { lerwaOrderModal: true },
+                                    ""
+                                  );
+                                }
                               }}
                               className="bg-white rounded-2xl shadow-sm hover:shadow-md border-2 border-slate-200 hover:border-[#D4AF37] p-4 transition cursor-pointer"
                             >
@@ -3227,7 +3238,10 @@ export default function VendorDashboard() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => setSelectedOrder(null)}
+                    onClick={() => {
+                      setSelectedOrder(null);
+                      setShowBillPreview(false);
+                    }}
                     className="w-8 h-8 rounded-full bg-white/15 text-white font-extrabold cursor-pointer"
                   >
                     ✕
