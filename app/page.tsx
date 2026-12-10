@@ -777,7 +777,40 @@ export default function VendorDashboard() {
         <div class="label-box">
           <div class="header">
             <div>
-              <div class="brand">LERWA STORE</div>
+              <div class="brand">LERWA STORE
+{(() => {
+  const st = String(order?.status || "").toLowerCase().trim();
+  const isPendingNew = st === "" || st === "pending" || st === "new" || st === "order placed" || st === "placed";
+  if (!isPendingNew) return null;
+  return (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      className="flex items-center gap-2 pt-3 mt-3 border-t border-slate-100"
+    >
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          handleVendorAcceptOrder(order);
+        }}
+        className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"
+      >
+        ✓ Accept
+      </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          handleVendorCancelOrder(order);
+        }}
+        className="flex-1 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-extrabold cursor-pointer"
+      >
+        ✕ Cancel (Out of Stock)
+      </button>
+    </div>
+  );
+})()}
+</div>
               <div style="font-size:10px;">Order ID: <strong>${shortOrderId}</strong> • ${orderDate}</div>
             </div>
             <div class="cod-badge">${
