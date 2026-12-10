@@ -3003,24 +3003,24 @@ export default function VendorDashboard() {
           const stNorm = String(selectedOrder.status || "")
             .toLowerCase()
             .trim();
-          const isPackedLocked =
-            updatingOrderStatus ||
+          const isOrderAccepted =
+            stNorm === "confirmed" ||
+            stNorm === "accepted" ||
             stNorm === "packed" ||
             stNorm === "dispatched" ||
             stNorm === "out_for_delivery" ||
             stNorm === "out for delivery" ||
-            stNorm === "delivered" ||
-            stNorm === "cancelled" ||
-            stNorm === "canceled";
+            stNorm === "delivered";
+
+          const isPackedLocked =
+            !isOrderAccepted ||
+            updatingOrderStatus ||
+            stNorm !== "confirmed" && stNorm !== "accepted";
 
           const isDispatchedLocked =
+            !isOrderAccepted ||
             updatingOrderStatus ||
-            stNorm === "dispatched" ||
-            stNorm === "out_for_delivery" ||
-            stNorm === "out for delivery" ||
-            stNorm === "delivered" ||
-            stNorm === "cancelled" ||
-            stNorm === "canceled";
+            (stNorm !== "confirmed" && stNorm !== "accepted" && stNorm !== "packed");
 
           return (
             <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
