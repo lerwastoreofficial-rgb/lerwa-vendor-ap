@@ -120,6 +120,39 @@ export function buildDeliveryQrPayload(orderId: string) {
   return `${DELIVERY_QR_PREFIX}|${cleanId}|${sig}`;
 }
 
+function isOrderDelivered(statusRaw?: string | null) {
+  const low = String(statusRaw || "").toLowerCase().trim();
+  return low === "delivered" || low.includes("delivered");
+}
+
+function isDispatchedOrOutForDelivery(statusRaw?: string | null) {
+  const low = String(statusRaw || "").toLowerCase().trim();
+  if (!low || low.includes("cancel") || low.includes("return") || low.includes("exchange")) {
+    return false;
+  }
+  if (isOrderDelivered(low)) {
+    return false;
+  }
+  return (
+    low === "dispatched" ||
+    low.includes("dispatch") ||
+    low.includes("ship") ||
+    low === "out_for_delivery" ||
+    low === "out for delivery" ||
+    low.includes("out for delivery") ||
+    low.includes("out_for_delivery") ||
+    low.includes("picked")
+  );
+}
+
+function sortOrdersNewestFirst(list: any[]) {
+  return [...list].sort((a, b) => {
+    const tA = a?.created_at ? new Date(a.created_at).getTime() : 0;
+    const tB = b?.created_at ? new Date(b.created_at).getTime() : 0;
+    return tB - tA;
+  });
+}
+
 const T = {
   hi: {
     brandSub: "Seller & Vendor Portal",
@@ -1728,31 +1761,31 @@ export default function VendorDashboard() {
                     </p>
                   ) : (
                     <div className="max-h-60 overflow-y-auto space-y-1.5">
-                      {orders
-                        .filter((o: any) => !o.status || o.status === "Pending")
-                        .map((o: any) => (
-                          <button
-                            key={o.id}
-                            type="button"
-                            onClick={() => {
-                              openCategoryPopup(
-                                "orders",
-                                lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS",
-                                "Pending"
-                              );
-                              setShowNotifMenu(false);
-                            }}
-                            className="w-full text-left p-2 rounded-xl bg-amber-50/70 hover:bg-amber-100 border border-amber-200/70 transition cursor-pointer"
-                          >
-                            <p className="text-xs font-black text-slate-900 truncate">
-                              {o.product_name || "New Order"} (Qty:{" "}
-                              {o.quantity || 1})
-                            </p>
-                            <p className="text-[11px] font-bold text-emerald-700">
-                              ₹{o.total_amount} • {o.payment_method || "COD"}
-                            </p>
-                          </button>
-                        ))}
+                      {sortOrdersNewestFirst(
+                        orders.filter((o: any) => !o.status || o.status === "Pending")
+                      ).map((o: any) => (
+                        <button
+                          key={o.id}
+                          type="button"
+                          onClick={() => {
+                            openCategoryPopup(
+                              "orders",
+                              lang === "hi" ? "नया ऑर्डर" : "RECENT ORDERS",
+                              "Pending"
+                            );
+                            setShowNotifMenu(false);
+                          }}
+                          className="w-full text-left p-2 rounded-xl bg-amber-50/70 hover:bg-amber-100 border border-amber-200/70 transition cursor-pointer"
+                        >
+                          <p className="text-xs font-black text-slate-900 truncate">
+                            {o.product_name || "New Order"} (Qty:{" "}
+                            {o.quantity || 1})
+                          </p>
+                          <p className="text-[11px] font-bold text-emerald-700">
+                            ₹{o.total_amount} • {o.payment_method || "COD"}
+                          </p>
+                        </button>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -2103,7 +2136,11 @@ export default function VendorDashboard() {
               className="p-3.5 rounded-2xl bg-purple-50 hover:bg-purple-100 active:scale-95 border border-purple-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-xl font-black text-purple-800 block leading-none">
-                {orders.filter((o: any) => o.status === "Dispatched").length}
+                {
+                  orders.filter((o: any) =>
+                    isDispatchedOrOutForDelivery(o.status)
+                  ).length
+                }
               </span>
               <span className="text-[11px] font-extrabold text-purple-950 block mt-2">
                 {lang === "hi" ? "भेजा गया ऑर्डर" : "DISPATCHED ORDER"}
@@ -2121,7 +2158,9 @@ export default function VendorDashboard() {
               className="p-3.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 active:scale-95 border border-emerald-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-xl font-black text-emerald-800 block leading-none">
-                {orders.filter((o: any) => o.status === "Delivered").length}
+                {
+                  orders.filter((o: any) => isOrderDelivered(o.status)).length
+                }
               </span>
               <span className="text-[11px] font-extrabold text-emerald-950 block mt-2">
                 {lang === "hi" ? "डिलीवर ऑर्डर" : "DELIVERED ORDER"}
@@ -3023,8 +3062,8 @@ export default function VendorDashboard() {
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {orders
-                        .filter((o: any) => {
+                      {sortOrdersNewestFirst(
+                        orders.filter((o: any) => {
                           if (!activePopup?.orderStatus) return true;
                           const st = String(o.status || "").trim();
                           if (activePopup.orderStatus === "Pending") {
@@ -3040,139 +3079,152 @@ export default function VendorDashboard() {
                               low === "placed"
                             );
                           }
+                          if (activePopup.orderStatus === "Dispatched") {
+                            return isDispatchedOrOutForDelivery(st);
+                          }
+                          if (activePopup.orderStatus === "Delivered") {
+                            return isOrderDelivered(st);
+                          }
                           if (activePopup.orderStatus === "Cancelled") {
                             return st.toLowerCase().includes("cancel");
                           }
                           return st === activePopup.orderStatus;
                         })
-                        .map((order) => {
-                          const meta = getOrderMeta(order);
-                          const shortId = `LS-${String(order.id)
-                            .slice(0, 6)
-                            .toUpperCase()}`;
-                          const stLower = String(order.status || "")
-                            .toLowerCase()
-                            .trim();
-                          const isPendingOrder =
-                            stLower === "" ||
-                            stLower === "pending" ||
-                            stLower === "new" ||
-                            stLower === "order placed" ||
-                            stLower === "placed";
-                          const isBusy = actionOrderId === String(order.id);
+                      ).map((order) => {
+                        const meta = getOrderMeta(order);
+                        const shortId = `LS-${String(order.id)
+                          .slice(0, 6)
+                          .toUpperCase()}`;
+                        const stLower = String(order.status || "")
+                          .toLowerCase()
+                          .trim();
+                        const isPendingOrder =
+                          stLower === "" ||
+                          stLower === "pending" ||
+                          stLower === "new" ||
+                          stLower === "order placed" ||
+                          stLower === "placed";
+                        const isBusy = actionOrderId === String(order.id);
+                        const orderDateLabel = order.created_at
+                          ? new Date(order.created_at).toLocaleDateString("en-IN", {
+                              day: "2-digit",
+                              month: "short",
+                              year: "numeric",
+                            })
+                          : "";
 
-                          return (
-                            <div
-                              key={order.id}
-                              onClick={() => {
-                                setSelectedOrder(order);
-                                setShowBillPreview(false);
-                                if (typeof window !== "undefined") {
-                                  window.history.pushState(
-                                    { lerwaOrderModal: true },
-                                    ""
-                                  );
+                        return (
+                          <div
+                            key={order.id}
+                            onClick={() => {
+                              setSelectedOrder(order);
+                              setShowBillPreview(false);
+                              if (typeof window !== "undefined") {
+                                window.history.pushState(
+                                  { lerwaOrderModal: true },
+                                  ""
+                                );
+                              }
+                            }}
+                            className="bg-white rounded-2xl shadow-sm hover:shadow-md border-2 border-slate-200 hover:border-[#D4AF37] p-4 transition cursor-pointer"
+                          >
+                            <div className="flex items-start gap-3.5">
+                              <img
+                                src={meta.photo}
+                                alt={
+                                  order.product_name ||
+                                  order.products?.name ||
+                                  "Product"
                                 }
-                              }}
-                              className="bg-white rounded-2xl shadow-sm hover:shadow-md border-2 border-slate-200 hover:border-[#D4AF37] p-4 transition cursor-pointer"
-                            >
-                              <div className="flex items-start gap-3.5">
-                                <img
-                                  src={meta.photo}
-                                  alt={
-                                    order.product_name ||
-                                    order.products?.name ||
-                                    "Product"
-                                  }
-                                  className="w-20 h-24 rounded-xl object-contain border-2 border-[#D4AF37] bg-white flex-shrink-0"
-                                />
+                                className="w-20 h-24 rounded-xl object-contain border-2 border-[#D4AF37] bg-white flex-shrink-0"
+                              />
 
-                                <div className="flex-1 min-w-0 space-y-1.5">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span className="text-[11px] font-extrabold text-slate-400">
-                                      #{shortId}
-                                    </span>
-                                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-950">
-                                      {order.status || "Pending"}
-                                    </span>
-                                  </div>
-
-                                  <h3 className="text-base font-extrabold text-slate-900 leading-snug">
-                                    {order.product_name ||
-                                      order.products?.name ||
-                                      "Product"}{" "}
-                                    <span className="text-amber-700">
-                                      (Qty: {order.quantity})
-                                    </span>
-                                  </h3>
-
-                                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                                    <span className="px-2.5 py-1 rounded-lg bg-[#0B192C] text-[#D4AF37] text-xs font-extrabold">
-                                      🎨 कलर: {meta.color}
-                                    </span>
-                                    <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-950 text-xs font-extrabold border border-emerald-300">
-                                      📏 साइज़: {meta.size}
-                                    </span>
-                                  </div>
-
-                                  <div className="flex items-center justify-between pt-1">
-                                    <span className="text-sm font-extrabold text-emerald-700">
-                                      ₹{order.total_amount} •{" "}
-                                      {order.payment_method || "COD"}
-                                    </span>
-                                    <span className="text-xs font-extrabold text-[#0B192C] underline">
-                                      {text.viewOrderBtn}
-                                    </span>
-                                  </div>
-
-                                  {(isPendingOrder ||
-                                    stLower === "confirmed" ||
-                                    stLower === "accepted") && (
-                                    <div
-                                      onClick={(e) => e.stopPropagation()}
-                                      className="flex items-center gap-2 pt-2.5 mt-1 border-t border-slate-100"
-                                    >
-                                      {isPendingOrder && (
-                                        <button
-                                          type="button"
-                                          disabled={isBusy}
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleAcceptOrder(order);
-                                          }}
-                                          className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer shadow-xs"
-                                        >
-                                          {isBusy
-                                            ? "..."
-                                            : lang === "hi"
-                                            ? "✓ Accept (स्वीकार करें)"
-                                            : "✓ Accept"}
-                                        </button>
-                                      )}
-                                      {isPendingOrder && (
-                                        <button
-                                          type="button"
-                                          disabled={isBusy}
-                                          onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleCancelOutOfStock(order);
-                                          }}
-                                          className="flex-1 py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 disabled:opacity-50 text-red-700 border border-red-200 text-xs font-extrabold cursor-pointer shadow-xs"
-                                        >
-                                          {isBusy
-                                            ? "..."
-                                            : lang === "hi"
-                                            ? "✕ Cancel (Out of Stock)"
-                                            : "✕ Cancel (Out of Stock)"}
-                                        </button>
-                                      )}
-                                    </div>
-                                  )}
+                              <div className="flex-1 min-w-0 space-y-1.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[11px] font-extrabold text-slate-400">
+                                    #{shortId} {orderDateLabel ? `• 📅 ${orderDateLabel}` : ""}
+                                  </span>
+                                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 text-amber-950">
+                                    {order.status || "Pending"}
+                                  </span>
                                 </div>
+
+                                <h3 className="text-base font-extrabold text-slate-900 leading-snug">
+                                  {order.product_name ||
+                                    order.products?.name ||
+                                    "Product"}{" "}
+                                  <span className="text-amber-700">
+                                    (Qty: {order.quantity})
+                                  </span>
+                                </h3>
+
+                                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                  <span className="px-2.5 py-1 rounded-lg bg-[#0B192C] text-[#D4AF37] text-xs font-extrabold">
+                                    🎨 कलर: {meta.color}
+                                  </span>
+                                  <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-950 text-xs font-extrabold border border-emerald-300">
+                                    📏 साइज़: {meta.size}
+                                  </span>
+                                </div>
+
+                                <div className="flex items-center justify-between pt-1">
+                                  <span className="text-sm font-extrabold text-emerald-700">
+                                    ₹{order.total_amount} •{" "}
+                                    {order.payment_method || "COD"}
+                                  </span>
+                                  <span className="text-xs font-extrabold text-[#0B192C] underline">
+                                    {text.viewOrderBtn}
+                                  </span>
+                                </div>
+
+                                {(isPendingOrder ||
+                                  stLower === "confirmed" ||
+                                  stLower === "accepted") && (
+                                  <div
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="flex items-center gap-2 pt-2.5 mt-1 border-t border-slate-100"
+                                  >
+                                    {isPendingOrder && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleAcceptOrder(order);
+                                        }}
+                                        className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer shadow-xs"
+                                      >
+                                        {isBusy
+                                          ? "..."
+                                          : lang === "hi"
+                                          ? "✓ Accept (स्वीकार करें)"
+                                          : "✓ Accept"}
+                                      </button>
+                                    )}
+                                    {isPendingOrder && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleCancelOutOfStock(order);
+                                        }}
+                                        className="flex-1 py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 disabled:opacity-50 text-red-700 border border-red-200 text-xs font-extrabold cursor-pointer shadow-xs"
+                                      >
+                                        {isBusy
+                                          ? "..."
+                                          : lang === "hi"
+                                          ? "✕ Cancel (Out of Stock)"
+                                          : "✕ Cancel (Out of Stock)"}
+                                      </button>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             </div>
-                          );
-                        })}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
