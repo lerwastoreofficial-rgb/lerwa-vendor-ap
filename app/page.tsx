@@ -2881,9 +2881,7 @@ export default function VendorDashboard() {
                         .filter((o: any) => {
                           if (!activePopup?.orderStatus) return true;
                           const st = String(o.status || "").trim();
-                          if (activePopup.orderStatus === "Pending") {
-                            return !st || st.toLowerCase() === "pending";
-                          }
+                          if (activePopup.orderStatus === "Pending") { const low = st.toLowerCase(); return !low || low === "pending" || low === "confirmed" || low === "accepted" || low === "packed" || low === "new" || low === "order placed" || low === "placed"; }
                           if (activePopup.orderStatus === "Cancelled") {
                             return st.toLowerCase().includes("cancel");
                           }
@@ -2963,41 +2961,13 @@ export default function VendorDashboard() {
                                     </span>
                                   </div>
 
-                                  {isPendingOrder && (
+                                  {(isPendingOrder || stLower === "confirmed" || stLower === "accepted") && (
                                     <div
                                       onClick={(e) => e.stopPropagation()}
                                       className="flex items-center gap-2 pt-2.5 mt-1 border-t border-slate-100"
                                     >
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleAcceptOrder(order);
-                                        }}
-                                        className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer shadow-xs"
-                                      >
-                                        {isBusy
-                                          ? "..."
-                                          : lang === "hi"
-                                          ? "✓ Accept (स्वीकार करें)"
-                                          : "✓ Accept"}
-                                      </button>
-                                      <button
-                                        type="button"
-                                        disabled={isBusy}
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          handleCancelOutOfStock(order);
-                                        }}
-                                        className="flex-1 py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 disabled:opacity-50 text-red-700 border border-red-200 text-xs font-extrabold cursor-pointer shadow-xs"
-                                      >
-                                        {isBusy
-                                          ? "..."
-                                          : lang === "hi"
-                                          ? "✕ Cancel (Out of Stock)"
-                                          : "✕ Cancel (Out of Stock)"}
-                                      </button>
+                                      {isPendingOrder && (<button type="button" disabled={isBusy} onClick={(e) => { e.stopPropagation(); handleAcceptOrder(order); }} className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer shadow-xs">{isBusy ? "..." : (lang === "hi" ? "✓ Accept (स्वीकार करें)" : "✓ Accept")}</button>)}
+                                      {isPendingOrder && (<button type="button" disabled={isBusy} onClick={(e) => { e.stopPropagation(); handleCancelOutOfStock(order); }} className="flex-1 py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 disabled:opacity-50 text-red-700 border border-red-200 text-xs font-extrabold cursor-pointer shadow-xs">{isBusy ? "..." : (lang === "hi" ? "✕ Cancel (Out of Stock)" : "✕ Cancel (Out of Stock)")}</button>)}
                                     </div>
                                   )}
                                 </div>
