@@ -234,6 +234,74 @@ function BrandLogo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
 }
 
 export default function VendorDashboard() {
+  async function handleVendorAcceptOrder(order: any) {
+    if (!order?.id) return;
+    const { error } = await supabase
+      .from("orders")
+      .update({ status: "Confirmed" })
+      .eq("id", order.id);
+    if (error) {
+      alert("Accept error: " + error.message);
+      return;
+    }
+    alert("✅ ऑर्डर स्वीकार (Accept) कर लिया गया है!");
+    if (typeof window !== "undefined") window.location.reload();
+  }
+
+  async function handleVendorCancelOrder(order: any) {
+    if (!order?.id) return;
+    const ok = window.confirm(
+      "क्या यह आइटम आउट ऑफ़ स्टॉक (Out of Stock) हो गया है? हाँ करने पर ऑर्डर कैंसिल हो जाएगा और स्टॉक Out of Stock मार्क हो जाएगा।"
+    );
+    if (!ok) return;
+
+    const { error } = await supabase
+      .from("orders")
+      .update({ status: "Cancelled by Vendor (Out of Stock)" })
+      .eq("id", order.id);
+    if (error) {
+      alert("Cancel error: " + error.message);
+      return;
+    }
+
+    if (order.product_id) {
+      const { data: prod } = await supabase
+        .from("products")
+        .select("id, variants, in_stock")
+        .eq("id", order.product_id)
+        .maybeSingle();
+
+      if (prod) {
+        if (Array.isArray(prod.variants) && prod.variants.length > 0) {
+          const targetColor = String(order.selected_color || "").trim().toLowerCase();
+          const targetSize = String(order.selected_size || "").trim().toLowerCase();
+          const updatedVariants = prod.variants.map((v: any) => {
+            const colorMatch = !targetColor || String(v?.color_name || "").trim().toLowerCase() === targetColor;
+            if (!colorMatch) return v;
+            if (Array.isArray(v?.sizes) && v.sizes.length > 0) {
+              const updatedSizes = v.sizes.map((s: any) => {
+                const sizeMatch = !targetSize || targetSize === "free size" || String(s?.size || "").trim().toLowerCase() === targetSize;
+                return sizeMatch ? { ...s, stock: 0, in_stock: false } : s;
+              });
+              const anyAvail = updatedSizes.some((s: any) => s.in_stock !== false && Number(s.stock ?? 1) > 0);
+              return { ...v, sizes: updatedSizes, in_stock: anyAvail };
+            }
+            return { ...v, in_stock: false };
+          });
+          const anyProdAvail = updatedVariants.some((v: any) => v.in_stock !== false);
+          await supabase
+            .from("products")
+            .update({ variants: updatedVariants, in_stock: anyProdAvail })
+            .eq("id", order.product_id);
+        } else {
+          await supabase.from("products").update({ in_stock: false }).eq("id", order.product_id);
+        }
+      }
+    }
+
+    alert("❌ ऑर्डर कैंसिल किया गया और आइटम Out of Stock मार्क हुआ।");
+    if (typeof window !== "undefined") window.location.reload();
+  }
   const [lang, setLang] = useState<Lang | null>(null);
   const [vendor, setVendor] = useState<any>(null);
   const [initializing, setInitializing] = useState(true);
