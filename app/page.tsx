@@ -789,6 +789,7 @@ export default function VendorDashboard() {
 
           <div class="section">
             <div class="title">Deliver To (ग्राहक का पता):</div>
+
             <div class="cust-name">${order.customer_name}</div>
             <div>Mobile: <strong>+91 ${order.customer_phone}</strong></div>
             <div>${meta.cleanAddress}</div>
@@ -2959,6 +2960,7 @@ export default function VendorDashboard() {
                       </p>
                     </div>
                   </div>
+
 
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
                     <div className="text-[11px] font-extrabold uppercase text-slate-500">
