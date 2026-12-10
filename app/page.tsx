@@ -234,74 +234,6 @@ function BrandLogo({ size = "md" }: { size?: "sm" | "md" | "lg" }) {
 }
 
 export default function VendorDashboard() {
-  async function handleVendorAcceptOrder(order: any) {
-    if (!order?.id) return;
-    const { error } = await supabase
-      .from("orders")
-      .update({ status: "Confirmed" })
-      .eq("id", order.id);
-    if (error) {
-      alert("Accept error: " + error.message);
-      return;
-    }
-    alert("✅ ऑर्डर स्वीकार (Accept) कर लिया गया है!");
-    if (typeof window !== "undefined") window.location.reload();
-  }
-
-  async function handleVendorCancelOrder(order: any) {
-    if (!order?.id) return;
-    const ok = window.confirm(
-      "क्या यह आइटम आउट ऑफ़ स्टॉक (Out of Stock) हो गया है? हाँ करने पर ऑर्डर कैंसिल हो जाएगा और स्टॉक Out of Stock मार्क हो जाएगा।"
-    );
-    if (!ok) return;
-
-    const { error } = await supabase
-      .from("orders")
-      .update({ status: "Cancelled by Vendor (Out of Stock)" })
-      .eq("id", order.id);
-    if (error) {
-      alert("Cancel error: " + error.message);
-      return;
-    }
-
-    if (order.product_id) {
-      const { data: prod } = await supabase
-        .from("products")
-        .select("id, variants, in_stock")
-        .eq("id", order.product_id)
-        .maybeSingle();
-
-      if (prod) {
-        if (Array.isArray(prod.variants) && prod.variants.length > 0) {
-          const targetColor = String(order.selected_color || "").trim().toLowerCase();
-          const targetSize = String(order.selected_size || "").trim().toLowerCase();
-          const updatedVariants = prod.variants.map((v: any) => {
-            const colorMatch = !targetColor || String(v?.color_name || "").trim().toLowerCase() === targetColor;
-            if (!colorMatch) return v;
-            if (Array.isArray(v?.sizes) && v.sizes.length > 0) {
-              const updatedSizes = v.sizes.map((s: any) => {
-                const sizeMatch = !targetSize || targetSize === "free size" || String(s?.size || "").trim().toLowerCase() === targetSize;
-                return sizeMatch ? { ...s, stock: 0, in_stock: false } : s;
-              });
-              const anyAvail = updatedSizes.some((s: any) => s.in_stock !== false && Number(s.stock ?? 1) > 0);
-              return { ...v, sizes: updatedSizes, in_stock: anyAvail };
-            }
-            return { ...v, in_stock: false };
-          });
-          const anyProdAvail = updatedVariants.some((v: any) => v.in_stock !== false);
-          await supabase
-            .from("products")
-            .update({ variants: updatedVariants, in_stock: anyProdAvail })
-            .eq("id", order.product_id);
-        } else {
-          await supabase.from("products").update({ in_stock: false }).eq("id", order.product_id);
-        }
-      }
-    }
-
-    alert("❌ ऑर्डर कैंसिल किया गया और आइटम Out of Stock मार्क हुआ।");
-    if (typeof window !== "undefined") window.location.reload();
-  }
   const [lang, setLang] = useState<Lang | null>(null);
   const [vendor, setVendor] = useState<any>(null);
   const [initializing, setInitializing] = useState(true);
@@ -316,6 +248,8 @@ export default function VendorDashboard() {
     email?: string;
     phone?: string;
   }>({});
+
+  const [actionOrderId, setActionOrderId] = useState<string | null>(null);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -724,6 +658,161 @@ export default function VendorDashboard() {
     return { photo, color, size, cleanAddress };
   }
 
+  async function handleAcceptOrder(order: any) {
+    if (!order?.id || actionOrderId) return;
+    setActionOrderId(String(order.id));
+    try {
+      const { error } = await supabase
+        .from("orders")
+        .update({ status: "Confirmed" })
+        .eq("id", order.id);
+
+      if (error) {
+        alert("Accept error: " + error.message);
+        return;
+      }
+
+      setOrders((prev: any[]) =>
+        prev.map((o: any) =>
+          String(o.id) === String(order.id) ? { ...o, status: "Confirmed" } : o
+        )
+      );
+      showStylishSuccess(
+        lang === "hi"
+          ? "ऑर्डर स्वीकार (Accept) कर लिया गया है!"
+          : "Order Accepted & Confirmed!"
+      );
+      if (vendor?.id) {
+        await fetchVendorData(vendor.id);
+      }
+    } finally {
+      setActionOrderId(null);
+    }
+  }
+
+  async function handleCancelOutOfStock(order: any) {
+    if (!order?.id || actionOrderId) return;
+    const confirmMsg =
+      lang === "hi"
+        ? "क्या यह आइटम आउट ऑफ़ स्टॉक (Out of Stock) हो गया है? हाँ करने पर यह ऑर्डर कैंसिल हो जाएगा और संबंधित स्टॉक Out of Stock मार्क हो जाएगा।"
+        : "Is this item Out of Stock? Confirming will cancel this order and mark the item Out of Stock.";
+    if (!window.confirm(confirmMsg)) return;
+
+    setActionOrderId(String(order.id));
+    try {
+      const meta = getOrderMeta(order);
+      const { error } = await supabase
+        .from("orders")
+        .update({ status: "Cancelled by Vendor (Out of Stock)" })
+        .eq("id", order.id);
+
+      if (error) {
+        alert("Cancel error: " + error.message);
+        return;
+      }
+
+      const prodId = order.product_id || order.products?.id;
+      if (prodId) {
+        const { data: prod } = await supabase
+          .from("products")
+          .select("id, variants, in_stock, stock")
+          .eq("id", prodId)
+          .maybeSingle();
+
+        if (prod) {
+          const targetColor = String(meta.color || "")
+            .trim()
+            .toLowerCase();
+          const targetSize = String(meta.size || "")
+            .trim()
+            .toLowerCase();
+
+          if (Array.isArray(prod.variants) && prod.variants.length > 0) {
+            const updatedVariants = prod.variants.map((v: any) => {
+              const vColor = String(v?.color_name || "")
+                .trim()
+                .toLowerCase();
+              const colorMatches =
+                !targetColor ||
+                targetColor === "standard" ||
+                vColor === targetColor;
+              if (!colorMatches) return v;
+
+              if (Array.isArray(v?.sizes) && v.sizes.length > 0) {
+                const updatedSizes = v.sizes.map((s: any) => {
+                  const sSize = String(s?.size || "")
+                    .trim()
+                    .toLowerCase();
+                  const sizeMatches =
+                    !targetSize ||
+                    targetSize === "free size" ||
+                    sSize === targetSize;
+                  return sizeMatches
+                    ? { ...s, stock: 0, in_stock: false }
+                    : s;
+                });
+                const anySizeLeft = updatedSizes.some(
+                  (s: any) => s.in_stock !== false && Number(s.stock ?? 1) > 0
+                );
+                return {
+                  ...v,
+                  sizes: updatedSizes,
+                  in_stock: anySizeLeft,
+                  stock: anySizeLeft ? v.stock : 0,
+                };
+              }
+
+              return { ...v, stock: 0, in_stock: false };
+            });
+
+            const anyVariantLeft = updatedVariants.some(
+              (v: any) => v.in_stock !== false
+            );
+            const totalLeft = updatedVariants.reduce(
+              (sum: number, v: any) =>
+                sum + (v.in_stock === false ? 0 : Number(v.stock ?? 1) || 0),
+              0
+            );
+
+            await supabase
+              .from("products")
+              .update({
+                variants: updatedVariants,
+                in_stock: anyVariantLeft,
+                stock: totalLeft,
+              })
+              .eq("id", prodId);
+          } else {
+            await supabase
+              .from("products")
+              .update({ in_stock: false, stock: 0 })
+              .eq("id", prodId);
+          }
+        }
+      }
+
+      setOrders((prev: any[]) =>
+        prev.map((o: any) =>
+          String(o.id) === String(order.id)
+            ? { ...o, status: "Cancelled by Vendor (Out of Stock)" }
+            : o
+        )
+      );
+
+      showStylishSuccess(
+        lang === "hi"
+          ? "ऑर्डर कैंसिल हुआ और आइटम Out of Stock मार्क हो गया!"
+          : "Order Cancelled & Item Marked Out of Stock!"
+      );
+
+      if (vendor?.id) {
+        await fetchVendorData(vendor.id);
+      }
+    } finally {
+      setActionOrderId(null);
+    }
+  }
+
   function getSecureDeliveryQrUrl(orderObj: any) {
     const rawId = String(orderObj?.id || "");
     const payload = buildDeliveryQrPayload(rawId);
@@ -777,9 +866,7 @@ export default function VendorDashboard() {
         <div class="label-box">
           <div class="header">
             <div>
-              <div class="brand">LERWA STORE
-
-</div>
+              <div class="brand">LERWA STORE</div>
               <div style="font-size:10px;">Order ID: <strong>${shortOrderId}</strong> • ${orderDate}</div>
             </div>
             <div class="cod-badge">${
@@ -791,7 +878,6 @@ export default function VendorDashboard() {
 
           <div class="section">
             <div class="title">Deliver To (ग्राहक का पता):</div>
-
             <div class="cust-name">${order.customer_name}</div>
             <div>Mobile: <strong>+91 ${order.customer_phone}</strong></div>
             <div>${meta.cleanAddress}</div>
@@ -1938,7 +2024,13 @@ export default function VendorDashboard() {
               className="p-3.5 rounded-2xl bg-red-50 hover:bg-red-100 active:scale-95 border border-red-200 text-left transition shadow-sm cursor-pointer"
             >
               <span className="text-xl font-black text-red-700 block leading-none">
-                {orders.filter((o: any) => o.status === "Cancelled").length}
+                {
+                  orders.filter((o: any) =>
+                    String(o.status || "")
+                      .toLowerCase()
+                      .includes("cancel")
+                  ).length
+                }
               </span>
               <span className="text-[11px] font-extrabold text-red-950 block mt-2">
                 {lang === "hi" ? "रद्द ऑर्डर" : "CANCELLED ORDER"}
@@ -2786,18 +2878,32 @@ export default function VendorDashboard() {
                   ) : (
                     <div className="space-y-3">
                       {orders
-                        .filter((o: any) =>
-                          !activePopup?.orderStatus
-                            ? true
-                            : activePopup.orderStatus === "Pending"
-                            ? !o.status || o.status === "Pending"
-                            : o.status === activePopup.orderStatus
-                        )
+                        .filter((o: any) => {
+                          if (!activePopup?.orderStatus) return true;
+                          const st = String(o.status || "").trim();
+                          if (activePopup.orderStatus === "Pending") {
+                            return !st || st.toLowerCase() === "pending";
+                          }
+                          if (activePopup.orderStatus === "Cancelled") {
+                            return st.toLowerCase().includes("cancel");
+                          }
+                          return st === activePopup.orderStatus;
+                        })
                         .map((order) => {
                           const meta = getOrderMeta(order);
                           const shortId = `LS-${String(order.id)
                             .slice(0, 6)
                             .toUpperCase()}`;
+                          const stLower = String(order.status || "")
+                            .toLowerCase()
+                            .trim();
+                          const isPendingOrder =
+                            stLower === "" ||
+                            stLower === "pending" ||
+                            stLower === "new" ||
+                            stLower === "order placed" ||
+                            stLower === "placed";
+                          const isBusy = actionOrderId === String(order.id);
 
                           return (
                             <div
@@ -2856,38 +2962,44 @@ export default function VendorDashboard() {
                                       {text.viewOrderBtn}
                                     </span>
                                   </div>
-{(() => {
-  const st = String(order?.status || "").toLowerCase().trim();
-  const isPendingNew = st === "" || st === "pending" || st === "new" || st === "order placed" || st === "placed";
-  if (!isPendingNew) return null;
-  return (
-    <div
-      onClick={(e) => e.stopPropagation()}
-      className="flex items-center gap-2 pt-3 mt-2 border-t border-slate-100"
-    >
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          handleVendorAcceptOrder(order);
-        }}
-        className="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer"
-      >
-        ✓ Accept
-      </button>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          handleVendorCancelOrder(order);
-        }}
-        className="flex-1 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-extrabold cursor-pointer"
-      >
-        ✕ Cancel (Out of Stock)
-      </button>
-    </div>
-  );
-})()}
+
+                                  {isPendingOrder && (
+                                    <div
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="flex items-center gap-2 pt-2.5 mt-1 border-t border-slate-100"
+                                    >
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleAcceptOrder(order);
+                                        }}
+                                        className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer shadow-xs"
+                                      >
+                                        {isBusy
+                                          ? "..."
+                                          : lang === "hi"
+                                          ? "✓ Accept (स्वीकार करें)"
+                                          : "✓ Accept"}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          handleCancelOutOfStock(order);
+                                        }}
+                                        className="flex-1 py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 disabled:opacity-50 text-red-700 border border-red-200 text-xs font-extrabold cursor-pointer shadow-xs"
+                                      >
+                                        {isBusy
+                                          ? "..."
+                                          : lang === "hi"
+                                          ? "✕ Cancel (Out of Stock)"
+                                          : "✕ Cancel (Out of Stock)"}
+                                      </button>
+                                    </div>
+                                  )}
                                 </div>
                               </div>
                             </div>
@@ -2994,7 +3106,6 @@ export default function VendorDashboard() {
                       </p>
                     </div>
                   </div>
-
 
                   <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
                     <div className="text-[11px] font-extrabold uppercase text-slate-500">
