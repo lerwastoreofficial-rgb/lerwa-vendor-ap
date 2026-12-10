@@ -2237,20 +2237,6 @@ export default function VendorDashboard() {
 
                   <form onSubmit={handleAddProduct} className="p-4 sm:p-6 space-y-5">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="sm:col-span-2">
-                        <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                          {text.nameLabel}
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder={text.namePh}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                        />
-                      </div>
-
                       <div className="sm:col-span-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <div>
@@ -2321,6 +2307,20 @@ export default function VendorDashboard() {
                             </div>
                           </div>
                         )}
+                      </div>
+
+                      <div className="sm:col-span-2">
+                        <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                          {text.nameLabel}
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={name}
+                          onChange={(e) => setName(e.target.value)}
+                          placeholder={text.namePh}
+                          className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                        />
                       </div>
 
                       <div className="sm:col-span-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2.5">
