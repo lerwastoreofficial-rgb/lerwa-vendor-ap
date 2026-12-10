@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "../lib/supabase";
 
 type Lang = "hi" | "en";
+type MainCategory = "Mens" | "Women" | "Kids" | "Home" | "Winter";
+type KidsGender = "Boys" | "Girls";
 
 interface SizeStockItem {
   size: string;
@@ -41,11 +43,67 @@ interface DraftVariant {
   previews: string[];
 }
 
+const SUBCATEGORIES_BY_MAIN: Record<
+  Exclude<MainCategory, "Kids">,
+  { value: string; labelHi: string; labelEn: string; freeSize?: boolean }[]
+> = {
+  Mens: [
+    { value: "Men Jeans & Trouser", labelHi: "जींस / पैंट / ट्राउज़र", labelEn: "Jeans & Trouser" },
+    { value: "Men Shirt & T-Shirt", labelHi: "शर्ट / टी-शर्ट", labelEn: "Shirt & T-Shirt" },
+    { value: "Men Kurta & Ethnic", labelHi: "कुर्ता / एथनिक वियर", labelEn: "Kurta & Ethnic" },
+    { value: "Dhoti", labelHi: "धोती (बिना साइज़)", labelEn: "Dhoti (Free Size)", freeSize: true },
+    { value: "Gamcha & Lungi", labelHi: "लुंगी / गमछा (बिना साइज़)", labelEn: "Gamcha & Lungi (Free Size)", freeSize: true },
+    { value: "Men Undergarments", labelHi: "मेन्स अंडरगारमेंट्स / बनियान", labelEn: "Men Undergarments" },
+  ],
+  Women: [
+    { value: "Saree", labelHi: "साड़ी (बिना साइज़)", labelEn: "Saree (Free Size)", freeSize: true },
+    { value: "Suit & Kurti", labelHi: "सूट / कुर्ती", labelEn: "Suit & Kurti" },
+    { value: "Lehenga", labelHi: "लहंगा", labelEn: "Lehenga" },
+    { value: "Dupatta & Petticoat", labelHi: "दुपट्टा / पेटीकोट (बिना साइज़)", labelEn: "Dupatta & Petticoat (Free Size)", freeSize: true },
+    { value: "Girls Jeans & Trouser", labelHi: "गर्ल्स / विमेंस जींस व ट्राउज़र", labelEn: "Jeans & Trouser" },
+    { value: "Women Undergarments", labelHi: "वूमेंस अंडरगारमेंट्स", labelEn: "Women Undergarments" },
+  ],
+  Home: [
+    { value: "Home & Bedsheet", labelHi: "बेडशीट / चादर (बिना साइज़)", labelEn: "Bedsheet (Free Size)", freeSize: true },
+    { value: "Curtains", labelHi: "पर्दे (बिना साइज़)", labelEn: "Curtains (Free Size)", freeSize: true },
+    { value: "Pillow & Home Linen", labelHi: "तकिया कवर / घरेलू कपड़ा (बिना साइज़)", labelEn: "Pillow Cover & Linen (Free Size)", freeSize: true },
+  ],
+  Winter: [
+    { value: "Winter Jacket & Hoodie", labelHi: "जैकेट / हुडी / स्वेटशर्ट", labelEn: "Jacket, Hoodie & Sweatshirt" },
+    { value: "Winter Sweater & Cardigan", labelHi: "स्वेटर / कार्डिगन", labelEn: "Sweater & Cardigan" },
+    { value: "Winter Shawl & Muffler", labelHi: "शॉल / मफलर (बिना साइज़)", labelEn: "Shawl & Muffler (Free Size)", freeSize: true },
+    { value: "Winter Thermal Wear", labelHi: "थर्मल वियर", labelEn: "Thermal Wear" },
+    { value: "Winter Blanket & Quilt", labelHi: "कंबल / ब्लैंकेट / रज़ाई (बिना साइज़)", labelEn: "Blanket & Quilt (Free Size)", freeSize: true },
+  ],
+};
+
+const KIDS_SUBCATEGORIES: Record<
+  KidsGender,
+  { value: string; labelHi: string; labelEn: string; freeSize?: boolean }[]
+> = {
+  Boys: [
+    { value: "Boys Jeans & Pant", labelHi: "बॉयज जींस / पैंट", labelEn: "Boys Jeans & Pant" },
+    { value: "Boys Shirt & T-Shirt", labelHi: "बॉयज शर्ट / टी-शर्ट", labelEn: "Boys Shirt & T-Shirt" },
+    { value: "Boys Kurta & Set", labelHi: "बॉयज कुर्ता / सेट", labelEn: "Boys Kurta & Set" },
+  ],
+  Girls: [
+    { value: "Girls Frock & Dress", labelHi: "गर्ल्स फ्रॉक / ड्रेस", labelEn: "Girls Frock & Dress" },
+    { value: "Girls Jeans & Trouser", labelHi: "गर्ल्स जींस / ट्राउज़र", labelEn: "Girls Jeans & Trouser" },
+    { value: "Girls Top & Kurti Set", labelHi: "गर्ल्स टॉप / कुर्ती सेट", labelEn: "Girls Top & Kurti Set" },
+  ],
+};
+
 const FREE_SIZE_CATEGORIES = [
   "Saree",
   "Gamcha & Lungi",
   "Dhoti & Dupatta",
+  "Dupatta & Petticoat",
+  "Dhoti",
   "Home & Bedsheet",
+  "Curtains",
+  "Pillow & Home Linen",
+  "Winter Shawl & Muffler",
+  "Winter Blanket & Quilt",
 ];
 
 const DELIVERY_QR_PREFIX = "LERWA_DELIVERY_QR";
@@ -83,14 +141,16 @@ const T = {
     formHeader: "नया कपड़ा लिस्ट करें (हर रंग की फ़ोटो और साइज़-स्टॉक के साथ)",
     nameLabel: "कपड़े का नाम (लंबाई-चौड़ाई सहित लिख सकते हैं) *",
     namePh: "जैसे: बनारसी सिल्क साड़ी (5.5m) या Men Slim Fit Jeans",
-    catLabel: "कैटेगरी *",
+    catLabel: "मुख्य कैटेगरी *",
+    subCatLabel: "सब-कैटेगरी *",
+    kidsGenderLabel: "Kids में कौन-सा वर्ग? *",
     mrpLabel: "MRP (असली दाम ₹) *",
     mrpPh: "जैसे: 1299",
     priceLabel: "Selling Price (बेचने का दाम ₹) *",
     pricePh: "जैसे: 799",
     variantSectionTitle: "रंग और फ़ोटो जोड़ें (Color Variants) *",
     variantHintFreeSize:
-      "साड़ी/गमछा/लुंगी में हर रंग की फ़ोटो और नाम डालें — ग्राहक जिस थंबनेल पर क्लिक करेगा वही ऑर्डर होगा।",
+      "साड़ी/गमछा/लुंगी/चादर/कंबल में हर रंग की फ़ोटो और नाम डालें — ग्राहक जिस थंबनेल पर क्लिक करेगा वही ऑर्डर होगा।",
     variantHintSized:
       "जींस/शर्ट/बच्चों के कपड़ों में हर रंग की फ़ोटो, नाम और साइज़ (जैसे: 28, 30, 32 या S, M, L) लिखें।",
     addVariantBtn: "+ एक और रंग जोड़ें",
@@ -142,14 +202,16 @@ const T = {
     formHeader: "List New Product (With Color Thumbnails & Size Stock)",
     nameLabel: "Product Name (Include length/width if needed) *",
     namePh: "e.g., Banarasi Silk Saree (5.5m) or Men Straight Fit Jeans",
-    catLabel: "Category *",
+    catLabel: "Main Category *",
+    subCatLabel: "Sub-Category *",
+    kidsGenderLabel: "Kids Segment *",
     mrpLabel: "MRP (₹) *",
     mrpPh: "e.g., 1299",
     priceLabel: "Selling Price (₹) *",
     pricePh: "e.g., 799",
     variantSectionTitle: "Add Color Variants & Photos *",
     variantHintFreeSize:
-      "For Saree/Gamcha/Lungi: add each color photo & name. Whatever thumbnail customer clicks gets ordered.",
+      "For Saree/Gamcha/Lungi/Bedsheet/Blanket: add each color photo & name. Whatever thumbnail customer clicks gets ordered.",
     variantHintSized:
       "For Jeans/Shirts/Kids: add each color photo, name & sizes (e.g., 28, 30, 32 or S, M, L).",
     addVariantBtn: "+ Add Another Color",
@@ -469,13 +531,31 @@ export default function VendorDashboard() {
   const [updatingOrderStatus, setUpdatingOrderStatus] = useState(false);
 
   const [name, setName] = useState("");
-  const [category, setCategory] = useState("Saree");
-  const [winterSubCategory, setWinterSubCategory] = useState<"Mens" | "Womens" | "Kids">("Mens");
+  const [mainCategory, setMainCategory] = useState<MainCategory>("Women");
+  const [kidsGender, setKidsGender] = useState<KidsGender>("Boys");
+  const [subCategory, setSubCategory] = useState<string>("Saree");
   const [mrp, setMrp] = useState("");
   const [price, setPrice] = useState("");
   const [pricingMode, setPricingMode] = useState<"single" | "color" | "size">(
     "single"
   );
+
+  function handleMainCategoryChange(nextMain: MainCategory) {
+    setMainCategory(nextMain);
+    if (nextMain === "Kids") {
+      const firstKidSub = KIDS_SUBCATEGORIES[kidsGender][0]?.value || "Boys Jeans & Pant";
+      setSubCategory(firstKidSub);
+    } else {
+      const firstSub = SUBCATEGORIES_BY_MAIN[nextMain][0]?.value || "";
+      setSubCategory(firstSub);
+    }
+  }
+
+  function handleKidsGenderChange(nextGender: KidsGender) {
+    setKidsGender(nextGender);
+    const firstKidSub = KIDS_SUBCATEGORIES[nextGender][0]?.value || "";
+    setSubCategory(firstKidSub);
+  }
 
   const [draftVariants, setDraftVariants] = useState<DraftVariant[]>([
     {
@@ -971,7 +1051,14 @@ export default function VendorDashboard() {
     );
   }
 
-  const isFreeSizeCategory = FREE_SIZE_CATEGORIES.includes(category);
+  const activeSubList =
+    mainCategory === "Kids"
+      ? KIDS_SUBCATEGORIES[kidsGender]
+      : SUBCATEGORIES_BY_MAIN[mainCategory];
+
+  const currentSubObj = activeSubList.find((item) => item.value === subCategory);
+  const isFreeSizeCategory =
+    Boolean(currentSubObj?.freeSize) || FREE_SIZE_CATEGORIES.includes(subCategory);
 
   async function handleAddProduct(e: React.FormEvent) {
     e.preventDefault();
@@ -1096,14 +1183,33 @@ export default function VendorDashboard() {
       Object.values(computedSizePrices)[0]?.mrp ||
       fallbackPrice;
 
+    const hierarchyTag =
+      mainCategory === "Kids"
+        ? `[Kids - ${kidsGender} | ${subCategory}]`
+        : `[${mainCategory} | ${subCategory}]`;
+
+    const storedCategory =
+      mainCategory === "Winter"
+        ? "Winter"
+        : mainCategory === "Kids"
+        ? `Kids - ${kidsGender}`
+        : mainCategory;
+
+    const finalProductName = name.trim().startsWith("[")
+      ? name.trim()
+      : `${hierarchyTag} ${name.trim()}`;
+
     const { error: insertError } = await supabase.from("products").insert([
       {
         vendor_id: vendor.id,
-        name: category === "Winter" && !name.trim().startsWith("[Winter -") ? `[Winter - ${winterSubCategory}] ${name.trim()}` : name.trim(),
-        category,
+        name: finalProductName,
+        category: storedCategory,
         color: allColorNames.join(", "),
         variant_pricing: {
           mode: pricingMode,
+          mainCategory,
+          kidsGender: mainCategory === "Kids" ? kidsGender : null,
+          subCategory,
           colors: computedColorPrices,
           sizes: computedSizePrices,
         },
@@ -1127,7 +1233,9 @@ export default function VendorDashboard() {
     } else {
       showStylishSuccess(text.alertSuccess);
       setName("");
-      setWinterSubCategory("Mens");
+      setMainCategory("Women");
+      setKidsGender("Boys");
+      setSubCategory("Saree");
       setMrp("");
       setPrice("");
       setPricingMode("single");
@@ -2143,52 +2251,79 @@ export default function VendorDashboard() {
                         />
                       </div>
 
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                          {text.catLabel}
-                        </label>
-                        <select
-                          value={category}
-                          onChange={(e) => setCategory(e.target.value)}
-                          className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white"
-                        >
-                          <option value="Saree">Saree (साड़ी - बिना साइज़)</option>
-                          <option value="Gamcha & Lungi">
-                            Gamcha & Lungi (गमछा / लुंगी - बिना साइज़)
-                          </option>
-                          <option value="Dhoti & Dupatta">
-                            Dhoti & Dupatta (धोती / दुपट्टा - बिना साइज़)
-                          </option>
-                          <option value="Home & Bedsheet">
-                            Home & Bedsheet (चादर / पर्दे - बिना साइज़)
-                          </option>
-                          <option value="Suit & Kurti">
-                            Suit & Kurti (सूट / कुर्ती)
-                          </option>
-                          <option value="Lehenga">Lehenga (लहंगा)</option>
-                          <option value="Men Shirt & T-Shirt">
-                            Men Shirt & T-Shirt (शर्ट / टी-शर्ट)
-                          </option>
-                          <option value="Men Jeans & Trouser">
-                            Men Jeans & Trouser (जींस / पैंट)
-                          </option>
-                          <option value="Kids Wear">
-                            Kids Wear (बच्चों के कपड़े)
-                          </option>
-                          <option value="Girls Jeans & Trouser">
-                            Girls Jeans & Trouser (लड़कियों के जींस / पैंट)
-                          </option>
-                          <option value="Men Undergarments">
-                            Men Undergarments (मेन्स अंडरगारमेंट्स / बनियान)
-                          </option>
-                          <option value="Women Undergarments">
-                            Women Undergarments (वूमेंस अंडरगारमेंट्स / ब्रा-पैंटी)
-                          </option>
-                          <option value="Winter">Winter (सर्दियों के कपड़े)</option>
-                        </select>
+                      <div className="sm:col-span-2 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                              {text.catLabel}
+                            </label>
+                            <select
+                              value={mainCategory}
+                              onChange={(e) =>
+                                handleMainCategoryChange(
+                                  e.target.value as MainCategory
+                                )
+                              }
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold bg-white"
+                            >
+                              <option value="Mens">Mens (मेन्स)</option>
+                              <option value="Women">Women (वूमेंस)</option>
+                              <option value="Kids">Kids (किड्स - Boys / Girls)</option>
+                              <option value="Home">Home (होम / घरेलू सामान)</option>
+                              <option value="Winter">Winter (अलग विंटर सेक्शन)</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                              {text.subCatLabel}
+                            </label>
+                            <select
+                              value={subCategory}
+                              onChange={(e) => setSubCategory(e.target.value)}
+                              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-bold bg-white"
+                            >
+                              {activeSubList.map((sc) => (
+                                <option key={sc.value} value={sc.value}>
+                                  {lang === "hi" ? sc.labelHi : sc.labelEn}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+
+                        {mainCategory === "Kids" && (
+                          <div className="pt-2 border-t border-slate-200">
+                            <label className="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+                              {text.kidsGenderLabel}
+                            </label>
+                            <div className="grid grid-cols-2 gap-2">
+                              {(["Boys", "Girls"] as KidsGender[]).map((g) => (
+                                <button
+                                  key={g}
+                                  type="button"
+                                  onClick={() => handleKidsGenderChange(g)}
+                                  className={`py-2 px-3 rounded-xl text-xs font-extrabold border transition cursor-pointer ${
+                                    kidsGender === g
+                                      ? "bg-[#0B192C] text-[#D4AF37] border-[#0B192C]"
+                                      : "bg-white text-slate-700 border-slate-300"
+                                  }`}
+                                >
+                                  {g === "Boys"
+                                    ? lang === "hi"
+                                      ? "👦 Boys (लड़के)"
+                                      : "👦 Boys"
+                                    : lang === "hi"
+                                    ? "👧 Girls (लड़कियाँ)"
+                                    : "👧 Girls"}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </div>
 
-                      <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2.5">
+                      <div className="sm:col-span-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200 space-y-2.5">
                         <label className="block text-[11px] font-extrabold text-slate-700">
                           {lang === "hi"
                             ? "दाम सेट करने का तरीका चुनें *"
@@ -2646,9 +2781,9 @@ export default function VendorDashboard() {
                           )
                             ? p.variants
                             : [];
-                          const isFree = FREE_SIZE_CATEGORIES.includes(
-                            p.category
-                          );
+                          const pSub =
+                            p?.variant_pricing?.subCategory || p.category;
+                          const isFree = FREE_SIZE_CATEGORIES.includes(pSub);
 
                           return (
                             <div
@@ -2682,6 +2817,9 @@ export default function VendorDashboard() {
 
                                   <p className="text-xs text-slate-500">
                                     {p.category}
+                                    {p?.variant_pricing?.subCategory
+                                      ? ` • ${p.variant_pricing.subCategory}`
+                                      : ""}
                                   </p>
 
                                   {editingId === p.id ? (
@@ -2884,7 +3022,19 @@ export default function VendorDashboard() {
                         .filter((o: any) => {
                           if (!activePopup?.orderStatus) return true;
                           const st = String(o.status || "").trim();
-                          if (activePopup.orderStatus === "Pending") { const low = st.toLowerCase(); return !low || low === "pending" || low === "confirmed" || low === "accepted" || low === "packed" || low === "new" || low === "order placed" || low === "placed"; }
+                          if (activePopup.orderStatus === "Pending") {
+                            const low = st.toLowerCase();
+                            return (
+                              !low ||
+                              low === "pending" ||
+                              low === "confirmed" ||
+                              low === "accepted" ||
+                              low === "packed" ||
+                              low === "new" ||
+                              low === "order placed" ||
+                              low === "placed"
+                            );
+                          }
                           if (activePopup.orderStatus === "Cancelled") {
                             return st.toLowerCase().includes("cancel");
                           }
@@ -2964,13 +3114,47 @@ export default function VendorDashboard() {
                                     </span>
                                   </div>
 
-                                  {(isPendingOrder || stLower === "confirmed" || stLower === "accepted") && (
+                                  {(isPendingOrder ||
+                                    stLower === "confirmed" ||
+                                    stLower === "accepted") && (
                                     <div
                                       onClick={(e) => e.stopPropagation()}
                                       className="flex items-center gap-2 pt-2.5 mt-1 border-t border-slate-100"
                                     >
-                                      {isPendingOrder && (<button type="button" disabled={isBusy} onClick={(e) => { e.stopPropagation(); handleAcceptOrder(order); }} className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer shadow-xs">{isBusy ? "..." : (lang === "hi" ? "✓ Accept (स्वीकार करें)" : "✓ Accept")}</button>)}
-                                      {isPendingOrder && (<button type="button" disabled={isBusy} onClick={(e) => { e.stopPropagation(); handleCancelOutOfStock(order); }} className="flex-1 py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 disabled:opacity-50 text-red-700 border border-red-200 text-xs font-extrabold cursor-pointer shadow-xs">{isBusy ? "..." : (lang === "hi" ? "✕ Cancel (Out of Stock)" : "✕ Cancel (Out of Stock)")}</button>)}
+                                      {isPendingOrder && (
+                                        <button
+                                          type="button"
+                                          disabled={isBusy}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleAcceptOrder(order);
+                                          }}
+                                          className="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-extrabold cursor-pointer shadow-xs"
+                                        >
+                                          {isBusy
+                                            ? "..."
+                                            : lang === "hi"
+                                            ? "✓ Accept (स्वीकार करें)"
+                                            : "✓ Accept"}
+                                        </button>
+                                      )}
+                                      {isPendingOrder && (
+                                        <button
+                                          type="button"
+                                          disabled={isBusy}
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleCancelOutOfStock(order);
+                                          }}
+                                          className="flex-1 py-2 px-3 rounded-xl bg-red-50 hover:bg-red-100 disabled:opacity-50 text-red-700 border border-red-200 text-xs font-extrabold cursor-pointer shadow-xs"
+                                        >
+                                          {isBusy
+                                            ? "..."
+                                            : lang === "hi"
+                                            ? "✕ Cancel (Out of Stock)"
+                                            : "✕ Cancel (Out of Stock)"}
+                                        </button>
+                                      )}
                                     </div>
                                   )}
                                 </div>
@@ -3018,12 +3202,14 @@ export default function VendorDashboard() {
           const isPackedLocked =
             !isOrderAccepted ||
             updatingOrderStatus ||
-            stNorm !== "confirmed" && stNorm !== "accepted";
+            (stNorm !== "confirmed" && stNorm !== "accepted");
 
           const isDispatchedLocked =
             !isOrderAccepted ||
             updatingOrderStatus ||
-            (stNorm !== "confirmed" && stNorm !== "accepted" && stNorm !== "packed");
+            (stNorm !== "confirmed" &&
+              stNorm !== "accepted" &&
+              stNorm !== "packed");
 
           return (
             <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
