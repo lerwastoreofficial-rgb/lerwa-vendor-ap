@@ -162,11 +162,12 @@ function matchesVendorProductFilter(p: any, filter: VendorFilterKey): boolean {
     if (mainCat === "mens") return true;
     if (mainCat && mainCat !== "mens") return false;
     return (
-      cat === "mens" ||
-      cat.includes("men") ||
-      cat.includes("gamcha") ||
-      cat.includes("dhoti")
-    ) && !cat.includes("women");
+      (cat === "mens" ||
+        cat.includes("men") ||
+        cat.includes("gamcha") ||
+        cat.includes("dhoti")) &&
+      !cat.includes("women")
+    );
   }
 
   if (filter === "Women") {
@@ -502,7 +503,7 @@ export default function VendorDashboard() {
     chosenColorName?: string,
     variantImages?: string[]
   ) {
-    const imgs =
+    const imgs: string[] =
       Array.isArray(variantImages) && variantImages.length > 0
         ? variantImages
         : chosenImageUrl
@@ -512,7 +513,10 @@ export default function VendorDashboard() {
         : [product?.image_url || "/logo.jpg"];
 
     const startIdx = chosenImageUrl
-      ? Math.max(0, imgs.findIndex((u) => u === chosenImageUrl))
+      ? Math.max(
+          0,
+          imgs.findIndex((u: any) => u === chosenImageUrl)
+        )
       : 0;
 
     setZoomPhotoModal({
