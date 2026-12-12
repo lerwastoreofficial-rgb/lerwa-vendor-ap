@@ -6,6 +6,15 @@ import { supabase } from "../lib/supabase";
 type Lang = "hi" | "en";
 type MainCategory = "Mens" | "Women" | "Kids" | "Home" | "Winter";
 type KidsGender = "Boys" | "Girls";
+type VendorFilterKey =
+  | "All"
+  | "Winter"
+  | "Mens"
+  | "Women"
+  | "Boys Kids"
+  | "Girls Kids"
+  | "Home"
+  | "Out of Stock";
 
 interface SizeStockItem {
   size: string;
@@ -42,6 +51,21 @@ interface DraftVariant {
   files: File[];
   previews: string[];
 }
+
+const VENDOR_PRODUCT_FILTERS: {
+  key: VendorFilterKey;
+  hi: string;
+  en: string;
+}[] = [
+  { key: "All", hi: "सभी", en: "All" },
+  { key: "Winter", hi: "❄️ विंटर", en: "❄️ Winter" },
+  { key: "Mens", hi: "मेन्स", en: "Mens" },
+  { key: "Women", hi: "विमेंस", en: "Women" },
+  { key: "Boys Kids", hi: "बॉय किड्स", en: "Boys Kids" },
+  { key: "Girls Kids", hi: "गर्ल किड्स", en: "Girls Kids" },
+  { key: "Home", hi: "होम", en: "Home" },
+  { key: "Out of Stock", hi: "Out of Stock", en: "Out of Stock" },
+];
 
 const SUBCATEGORIES_BY_MAIN: Record<
   Exclude<MainCategory, "Kids">,
@@ -105,6 +129,81 @@ const FREE_SIZE_CATEGORIES = [
   "Winter Shawl & Muffler",
   "Winter Blanket & Quilt",
 ];
+
+function matchesVendorProductFilter(p: any, filter: VendorFilterKey): boolean {
+  if (filter === "All") return true;
+
+  if (filter === "Out of Stock") {
+    const vars: any[] = Array.isArray(p?.variants) ? p.variants : [];
+    const anyVariantZero = vars.some((v) => !v?.in_stock || Number(v?.stock ?? 1) <= 0);
+    return !p?.in_stock || anyVariantZero;
+  }
+
+  const mainCat = String(p?.variant_pricing?.mainCategory || "").toLowerCase().trim();
+  const kidsGen = String(p?.variant_pricing?.kidsGender || "").toLowerCase().trim();
+  const cat = String(p?.category || "").toLowerCase().trim();
+  const hay = `${mainCat} ${kidsGen} ${cat} ${String(p?.name || "").toLowerCase()}`;
+
+  if (filter === "Winter") {
+    return (
+      mainCat === "winter" ||
+      cat.includes("winter") ||
+      hay.includes("winter") ||
+      hay.includes("jacket") ||
+      hay.includes("sweater") ||
+      hay.includes("hoodie") ||
+      hay.includes("shawl") ||
+      hay.includes("blanket") ||
+      hay.includes("thermal")
+    );
+  }
+
+  if (filter === "Mens") {
+    if (mainCat === "mens") return true;
+    if (mainCat && mainCat !== "mens") return false;
+    return (
+      cat === "mens" ||
+      cat.includes("men") ||
+      cat.includes("gamcha") ||
+      cat.includes("dhoti")
+    ) && !cat.includes("women");
+  }
+
+  if (filter === "Women") {
+    if (mainCat === "women") return true;
+    if (mainCat && mainCat !== "women") return false;
+    return (
+      cat.includes("women") ||
+      cat.includes("saree") ||
+      cat.includes("suit") ||
+      cat.includes("kurti") ||
+      cat.includes("lehenga") ||
+      cat.includes("dupatta")
+    );
+  }
+
+  if (filter === "Boys Kids") {
+    if (mainCat === "kids" && kidsGen === "boys") return true;
+    return cat.includes("kids - boys") || hay.includes("kids - boys");
+  }
+
+  if (filter === "Girls Kids") {
+    if (mainCat === "kids" && kidsGen === "girls") return true;
+    return cat.includes("kids - girls") || hay.includes("kids - girls");
+  }
+
+  if (filter === "Home") {
+    if (mainCat === "home") return true;
+    return (
+      cat.includes("home") ||
+      cat.includes("bedsheet") ||
+      cat.includes("curtain") ||
+      cat.includes("pillow")
+    );
+  }
+
+  return true;
+}
 
 const DELIVERY_QR_PREFIX = "LERWA_DELIVERY_QR";
 
@@ -382,9 +481,53 @@ export default function VendorDashboard() {
     orderStatus?: string;
   } | null>(null);
 
+  const [selectedVendorFilter, setSelectedVendorFilter] =
+    useState<VendorFilterKey>("All");
+  const [zoomPhotoModal, setZoomPhotoModal] = useState<{
+    productName: string;
+    colorName: string;
+    category: string;
+    price: number | string;
+    images: string[];
+    activeIdx: number;
+  } | null>(null);
+
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const [showBillPreview, setShowBillPreview] = useState(false);
   const [updatingOrderStatus, setUpdatingOrderStatus] = useState(false);
+
+  function openProductPhotoZoom(
+    product: any,
+    chosenImageUrl?: string,
+    chosenColorName?: string,
+    variantImages?: string[]
+  ) {
+    const imgs =
+      Array.isArray(variantImages) && variantImages.length > 0
+        ? variantImages
+        : chosenImageUrl
+        ? [chosenImageUrl]
+        : Array.isArray(product?.images) && product.images.length > 0
+        ? product.images
+        : [product?.image_url || "/logo.jpg"];
+
+    const startIdx = chosenImageUrl
+      ? Math.max(0, imgs.findIndex((u) => u === chosenImageUrl))
+      : 0;
+
+    setZoomPhotoModal({
+      productName: product?.name || "Product",
+      colorName: chosenColorName || product?.color || "Standard",
+      category: product?.category || "",
+      price: product?.price || "",
+      images: imgs,
+      activeIdx: startIdx,
+    });
+
+    if (typeof window !== "undefined") {
+      window.history.pushState({ lerwaZoomPhoto: true }, "");
+    }
+  }
 
   function openCategoryPopup(
     type: "add_product" | "total_products" | "deleted_products" | "orders",
@@ -397,6 +540,7 @@ export default function VendorDashboard() {
     } else if (type === "total_products" || type === "deleted_products") {
       setActiveTab("products");
       setShowAddForm(false);
+      setSelectedVendorFilter("All");
     } else {
       setActiveTab("orders");
       setShowAddForm(false);
@@ -409,6 +553,10 @@ export default function VendorDashboard() {
 
   useEffect(() => {
     const onPopState = () => {
+      if (zoomPhotoModal) {
+        setZoomPhotoModal(null);
+        return;
+      }
       if (selectedOrder) {
         setSelectedOrder(null);
         setShowBillPreview(false);
@@ -421,7 +569,7 @@ export default function VendorDashboard() {
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, [activePopup, selectedOrder]);
+  }, [zoomPhotoModal, activePopup, selectedOrder]);
 
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   useEffect(() => {
@@ -1603,6 +1751,16 @@ export default function VendorDashboard() {
       </div>
     );
   }
+
+  const baseProductsForTab = products.filter((p: any) =>
+    activePopup?.type === "deleted_products"
+      ? Boolean(p.is_deleted)
+      : !p.is_deleted
+  );
+
+  const filteredVendorProducts = baseProductsForTab.filter((p: any) =>
+    matchesVendorProductFilter(p, selectedVendorFilter)
+  );
 
   return (
     <div className="min-h-screen bg-slate-100 text-slate-900 pb-10">
@@ -2803,248 +2961,333 @@ export default function VendorDashboard() {
 
               {activeTab === "products" && activePopup?.type !== "add_product" && (
                 <div className="space-y-3">
-                  <h2 className="text-base font-extrabold text-[#0B192C]">
-                    {text.addedListTitle}
-                  </h2>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-base font-extrabold text-[#0B192C]">
+                      {text.addedListTitle}
+                    </h2>
+                    <span className="text-xs font-extrabold text-slate-500">
+                      {filteredVendorProducts.length} / {baseProductsForTab.length}
+                    </span>
+                  </div>
 
-                  {products.length === 0 ? (
-                    <div className="bg-white rounded-xl p-8 text-center text-slate-500 text-sm border border-slate-200">
-                      {text.noProducts}
+                  {/* कैटेगरी व Out of Stock फ़िल्टर पट्टी */}
+                  <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                    {VENDOR_PRODUCT_FILTERS.map((f) => {
+                      const active = selectedVendorFilter === f.key;
+                      const count = baseProductsForTab.filter((item) =>
+                        matchesVendorProductFilter(item, f.key)
+                      ).length;
+
+                      return (
+                        <button
+                          key={f.key}
+                          type="button"
+                          onClick={() => setSelectedVendorFilter(f.key)}
+                          className={`px-3 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap border transition cursor-pointer ${
+                            active
+                              ? f.key === "Out of Stock"
+                                ? "bg-rose-600 text-white border-rose-600 shadow-xs"
+                                : "bg-[#0B192C] text-[#D4AF37] border-[#0B192C] shadow-xs"
+                              : f.key === "Out of Stock"
+                              ? "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
+                              : "bg-white text-slate-700 border-slate-200 hover:border-[#0B192C]"
+                          }`}
+                        >
+                          {lang === "hi" ? f.hi : f.en} ({count})
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {filteredVendorProducts.length === 0 ? (
+                    <div className="bg-white rounded-xl p-8 text-center text-slate-500 text-sm border border-slate-200 space-y-2.5">
+                      <p>
+                        {baseProductsForTab.length === 0
+                          ? text.noProducts
+                          : lang === "hi"
+                          ? "इस कैटेगरी फ़िल्टर में कोई प्रोडक्ट नहीं है।"
+                          : "No products in this category filter."}
+                      </p>
+                      {selectedVendorFilter !== "All" && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedVendorFilter("All")}
+                          className="px-3.5 py-1.5 rounded-xl bg-[#0B192C] text-[#D4AF37] text-xs font-extrabold cursor-pointer"
+                        >
+                          ← {lang === "hi" ? "सभी प्रोडक्ट देखें" : "Show All Products"}
+                        </button>
+                      )}
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 gap-4">
-                      {products
-                        .filter((p: any) =>
-                          activePopup?.type === "deleted_products"
-                            ? Boolean(p.is_deleted)
-                            : !p.is_deleted
+                      {filteredVendorProducts.map((p) => {
+                        const variants: ColorVariant[] = Array.isArray(
+                          p.variants
                         )
-                        .map((p) => {
-                          const variants: ColorVariant[] = Array.isArray(
-                            p.variants
-                          )
-                            ? p.variants
-                            : [];
-                          const pSub =
-                            p?.variant_pricing?.subCategory || p.category;
-                          const isFree = FREE_SIZE_CATEGORIES.includes(pSub);
+                          ? p.variants
+                          : [];
+                        const pSub =
+                          p?.variant_pricing?.subCategory || p.category;
+                        const isFree = FREE_SIZE_CATEGORIES.includes(pSub);
 
-                          return (
-                            <div
-                              key={p.id}
-                              className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3"
-                            >
-                              <div className="flex gap-4">
+                        return (
+                          <div
+                            key={p.id}
+                            className="bg-white rounded-xl shadow-sm border border-slate-200 p-4 space-y-3"
+                          >
+                            <div className="flex gap-4">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  openProductPhotoZoom(
+                                    p,
+                                    p.image_url || "/logo.jpg",
+                                    variants[0]?.color_name || p.color,
+                                    variants[0]?.images
+                                  )
+                                }
+                                title={
+                                  lang === "hi"
+                                    ? "बड़ी फ़ोटो देखने के लिए क्लिक करें"
+                                    : "Click to view full-size photo"
+                                }
+                                className="relative w-20 h-24 rounded-lg overflow-hidden border border-slate-300 flex-shrink-0 group cursor-pointer bg-white"
+                              >
                                 <img
                                   src={p.image_url || "/logo.jpg"}
                                   alt={p.name}
-                                  className="w-20 h-24 rounded-lg object-cover border border-slate-200 flex-shrink-0"
+                                  className="w-full h-full object-cover group-hover:scale-105 transition"
                                 />
+                                <span className="absolute bottom-1 right-1 bg-black/75 text-white text-[9px] font-bold px-1.5 py-0.5 rounded">
+                                  🔍
+                                </span>
+                              </button>
 
-                                <div className="flex-1 min-w-0 space-y-1.5">
-                                  <div className="flex items-start justify-between gap-2">
-                                    <h3 className="font-bold text-slate-900 text-sm">
-                                      {p.name}
-                                    </h3>
-                                    <span
-                                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold flex-shrink-0 ${
-                                        p.in_stock
-                                          ? "bg-emerald-100 text-emerald-800"
-                                          : "bg-red-100 text-red-700"
-                                      }`}
+                              <div className="flex-1 min-w-0 space-y-1.5">
+                                <div className="flex items-start justify-between gap-2">
+                                  <h3 className="font-bold text-slate-900 text-sm">
+                                    {p.name}
+                                  </h3>
+                                  <span
+                                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold flex-shrink-0 ${
+                                      p.in_stock
+                                        ? "bg-emerald-100 text-emerald-800"
+                                        : "bg-red-100 text-red-700"
+                                    }`}
+                                  >
+                                    {p.in_stock
+                                      ? text.inStock
+                                      : text.outOfStock}
+                                  </span>
+                                </div>
+
+                                <p className="text-xs text-slate-500">
+                                  {p.category}
+                                  {p?.variant_pricing?.subCategory
+                                    ? ` • ${p.variant_pricing.subCategory}`
+                                    : ""}
+                                </p>
+
+                                {editingId === p.id ? (
+                                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                                    <input
+                                      type="number"
+                                      value={editPrice}
+                                      onChange={(e) =>
+                                        setEditPrice(e.target.value)
+                                      }
+                                      className="w-24 px-2 py-1 text-xs border border-slate-300 rounded"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() => saveUpdatedPrice(p.id)}
+                                      className="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold cursor-pointer"
                                     >
-                                      {p.in_stock
-                                        ? text.inStock
-                                        : text.outOfStock}
+                                      {text.savePrice}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingId(null)}
+                                      className="px-2.5 py-1 rounded bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
+                                    >
+                                      {text.cancel}
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center gap-2">
+                                    <span className="text-base font-extrabold text-emerald-700">
+                                      ₹{p.price}
                                     </span>
                                   </div>
+                                )}
 
-                                  <p className="text-xs text-slate-500">
-                                    {p.category}
-                                    {p?.variant_pricing?.subCategory
-                                      ? ` • ${p.variant_pricing.subCategory}`
-                                      : ""}
-                                  </p>
-
-                                  {editingId === p.id ? (
-                                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                                      <input
-                                        type="number"
-                                        value={editPrice}
-                                        onChange={(e) =>
-                                          setEditPrice(e.target.value)
-                                        }
-                                        className="w-24 px-2 py-1 text-xs border border-slate-300 rounded"
-                                      />
-                                      <button
-                                        type="button"
-                                        onClick={() => saveUpdatedPrice(p.id)}
-                                        className="px-2.5 py-1 rounded bg-emerald-600 text-white text-xs font-bold cursor-pointer"
-                                      >
-                                        {text.savePrice}
-                                      </button>
-                                      <button
-                                        type="button"
-                                        onClick={() => setEditingId(null)}
-                                        className="px-2.5 py-1 rounded bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer"
-                                      >
-                                        {text.cancel}
-                                      </button>
-                                    </div>
-                                  ) : (
-                                    <div className="flex items-center gap-2">
-                                      <span className="text-base font-extrabold text-emerald-700">
-                                        ₹{p.price}
-                                      </span>
-                                    </div>
-                                  )}
-
-                                  <div className="flex flex-wrap items-center gap-2 pt-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => toggleStock(p.id, p.in_stock)}
-                                      className="px-2.5 py-1 rounded-md border border-slate-300 text-xs font-bold text-slate-700 cursor-pointer"
-                                    >
-                                      {p.in_stock
-                                        ? text.outOfStock
-                                        : text.inStock}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setEditingId(p.id);
-                                        setEditPrice(String(p.price));
-                                      }}
-                                      className="px-2.5 py-1 rounded-md border border-[#0B192C] text-xs font-bold text-[#0B192C] cursor-pointer"
-                                    >
-                                      {text.editPrice}
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => deleteProduct(p.id)}
-                                      className="px-2.5 py-1 rounded-md bg-red-50 text-red-600 text-xs font-bold cursor-pointer"
-                                    >
-                                      {text.deleteBtn}
-                                    </button>
-                                  </div>
+                                <div className="flex flex-wrap items-center gap-2 pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleStock(p.id, p.in_stock)}
+                                    className="px-2.5 py-1 rounded-md border border-slate-300 text-xs font-bold text-slate-700 cursor-pointer"
+                                  >
+                                    {p.in_stock
+                                      ? text.outOfStock
+                                      : text.inStock}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditingId(p.id);
+                                      setEditPrice(String(p.price));
+                                    }}
+                                    className="px-2.5 py-1 rounded-md border border-[#0B192C] text-xs font-bold text-[#0B192C] cursor-pointer"
+                                  >
+                                    {text.editPrice}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => deleteProduct(p.id)}
+                                    className="px-2.5 py-1 rounded-md bg-red-50 text-red-600 text-xs font-bold cursor-pointer"
+                                  >
+                                    {text.deleteBtn}
+                                  </button>
                                 </div>
                               </div>
+                            </div>
 
-                              {variants.length > 0 && (
-                                <div className="pt-2 border-t border-slate-200 space-y-2">
-                                  <p className="text-[11px] font-extrabold text-slate-600 uppercase">
-                                    {lang === "hi"
-                                      ? "रंग और साइज़ स्टॉक कंट्रोल (क्लिक करके Out of Stock करें):"
-                                      : "Color & Size Stock Control:"}
-                                  </p>
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                                    {variants.map((v) => (
-                                      <div
-                                        key={v.id}
-                                        className={`p-2.5 rounded-xl border flex items-start gap-2.5 ${
-                                          v.in_stock
-                                            ? "bg-slate-50 border-slate-200"
-                                            : "bg-red-50/60 border-red-200 opacity-75"
-                                        }`}
+                            {variants.length > 0 && (
+                              <div className="pt-2 border-t border-slate-200 space-y-2">
+                                <p className="text-[11px] font-extrabold text-slate-600 uppercase">
+                                  {lang === "hi"
+                                    ? "रंग और साइज़ स्टॉक कंट्रोल (फ़ोटो पर क्लिक करके बड़ा देखें):"
+                                    : "Color & Size Stock Control (Tap photo for full size):"}
+                                </p>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                  {variants.map((v) => (
+                                    <div
+                                      key={v.id}
+                                      className={`p-2.5 rounded-xl border flex items-start gap-2.5 ${
+                                        v.in_stock
+                                          ? "bg-slate-50 border-slate-200"
+                                          : "bg-red-50/60 border-red-200 opacity-75"
+                                      }`}
+                                    >
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          openProductPhotoZoom(
+                                            p,
+                                            v.image_url,
+                                            v.color_name,
+                                            v.images
+                                          )
+                                        }
+                                        title={
+                                          lang === "hi"
+                                            ? "बड़ी फ़ोटो देखें"
+                                            : "View full photo"
+                                        }
+                                        className="relative w-11 h-14 rounded overflow-hidden border border-slate-300 flex-shrink-0 cursor-pointer group bg-white"
                                       >
                                         <img
                                           src={v.image_url}
                                           alt={v.color_name}
-                                          className="w-11 h-14 rounded object-cover border border-slate-300 flex-shrink-0"
+                                          className="w-full h-full object-cover group-hover:scale-105 transition"
                                         />
-                                        <div className="flex-1 min-w-0 space-y-1.5">
-                                          <div className="flex items-center justify-between gap-1">
-                                            <span className="text-xs font-extrabold text-slate-900 truncate">
-                                              {v.color_name}
-                                            </span>
-                                            <button
-                                              type="button"
-                                              onClick={() =>
-                                                toggleVariantColorStock(p, v.id)
+                                        <span className="absolute bottom-0 right-0 bg-black/70 text-white text-[8px] px-1 rounded-tl">
+                                          🔍
+                                        </span>
+                                      </button>
+                                      <div className="flex-1 min-w-0 space-y-1.5">
+                                        <div className="flex items-center justify-between gap-1">
+                                          <span className="text-xs font-extrabold text-slate-900 truncate">
+                                            {v.color_name}
+                                          </span>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              toggleVariantColorStock(p, v.id)
+                                            }
+                                            className={`px-2 py-0.5 rounded text-[10px] font-extrabold cursor-pointer ${
+                                              v.in_stock
+                                                ? "bg-emerald-600 text-white"
+                                                : "bg-red-600 text-white"
+                                            }`}
+                                          >
+                                            <span
+                                              className="inline-flex items-center gap-1.5"
+                                              onClick={(e) =>
+                                                e.stopPropagation()
                                               }
-                                              className={`px-2 py-0.5 rounded text-[10px] font-extrabold cursor-pointer ${
-                                                v.in_stock
-                                                  ? "bg-emerald-600 text-white"
-                                                  : "bg-red-600 text-white"
-                                              }`}
                                             >
                                               <span
-                                                className="inline-flex items-center gap-1.5"
-                                                onClick={(e) =>
-                                                  e.stopPropagation()
+                                                onClick={() =>
+                                                  updateVariantQty(
+                                                    p,
+                                                    v.id,
+                                                    -1
+                                                  )
                                                 }
+                                                className="px-1.5 bg-black/25 rounded font-black"
                                               >
-                                                <span
+                                                -
+                                              </span>
+                                              <span>
+                                                {v.in_stock
+                                                  ? `In Stock (${
+                                                      typeof v.stock ===
+                                                      "number"
+                                                        ? v.stock
+                                                        : 1
+                                                    })`
+                                                  : "Out of Stock (0)"}
+                                              </span>
+                                              <span
+                                                onClick={() =>
+                                                  updateVariantQty(p, v.id, 1)
+                                                }
+                                                className="px-1.5 bg-black/25 rounded font-black"
+                                              >
+                                                +
+                                              </span>
+                                            </span>
+                                          </button>
+                                        </div>
+
+                                        {!isFree &&
+                                          Array.isArray(v.sizes) && (
+                                            <div className="flex flex-wrap gap-1">
+                                              {getVendorDisplaySizes(
+                                                p,
+                                                v
+                                              ).map((s: any) => (
+                                                <button
+                                                  key={s.size}
+                                                  type="button"
                                                   onClick={() =>
-                                                    updateVariantQty(
+                                                    toggleVariantSizeStock(
                                                       p,
                                                       v.id,
-                                                      -1
+                                                      s.size
                                                     )
                                                   }
-                                                  className="px-1.5 bg-black/25 rounded font-black"
+                                                  className={`px-2 py-0.5 rounded text-[10px] font-extrabold border cursor-pointer ${
+                                                    s.in_stock && v.in_stock
+                                                      ? "bg-white text-slate-900 border-slate-400"
+                                                      : "bg-slate-100 text-slate-400 border-dashed border-slate-300 line-through"
+                                                  }`}
                                                 >
-                                                  -
-                                                </span>
-                                                <span>
-                                                  {v.in_stock
-                                                    ? `In Stock (${
-                                                        typeof v.stock ===
-                                                        "number"
-                                                          ? v.stock
-                                                          : 1
-                                                      })`
-                                                    : "Out of Stock (0)"}
-                                                </span>
-                                                <span
-                                                  onClick={() =>
-                                                    updateVariantQty(p, v.id, 1)
-                                                  }
-                                                  className="px-1.5 bg-black/25 rounded font-black"
-                                                >
-                                                  +
-                                                </span>
-                                              </span>
-                                            </button>
-                                          </div>
-
-                                          {!isFree &&
-                                            Array.isArray(v.sizes) && (
-                                              <div className="flex flex-wrap gap-1">
-                                                {getVendorDisplaySizes(
-                                                  p,
-                                                  v
-                                                ).map((s: any) => (
-                                                  <button
-                                                    key={s.size}
-                                                    type="button"
-                                                    onClick={() =>
-                                                      toggleVariantSizeStock(
-                                                        p,
-                                                        v.id,
-                                                        s.size
-                                                      )
-                                                    }
-                                                    className={`px-2 py-0.5 rounded text-[10px] font-extrabold border cursor-pointer ${
-                                                      s.in_stock && v.in_stock
-                                                        ? "bg-white text-slate-900 border-slate-400"
-                                                        : "bg-slate-100 text-slate-400 border-dashed border-slate-300 line-through"
-                                                    }`}
-                                                  >
-                                                    {s.size}
-                                                  </button>
-                                                ))}
-                                              </div>
-                                            )}
-                                        </div>
+                                                  {s.size}
+                                                </button>
+                                              ))}
+                                            </div>
+                                          )}
                                       </div>
-                                    ))}
-                                  </div>
+                                    </div>
+                                  ))}
                                 </div>
-                              )}
-                            </div>
-                          );
-                        })}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -3233,6 +3476,120 @@ export default function VendorDashboard() {
           </div>
         )}
       </main>
+
+      {/* फ़ुल-साइज़ प्रोडक्ट फ़ोटो प्रीव्यू (स्टोर रूम पहचान के लिए) */}
+      {zoomPhotoModal && (
+        <div
+          onClick={() => setZoomPhotoModal(null)}
+          className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white w-full max-w-md rounded-3xl overflow-hidden shadow-2xl border-2 border-[#D4AF37] space-y-3 p-4"
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <div className="min-w-0">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">
+                  {zoomPhotoModal.category}
+                </p>
+                <h3 className="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">
+                  {zoomPhotoModal.productName}
+                </h3>
+                <p className="text-xs font-bold text-slate-600 mt-0.5">
+                  🎨 {zoomPhotoModal.colorName}{" "}
+                  {zoomPhotoModal.price ? `• ₹${zoomPhotoModal.price}` : ""}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setZoomPhotoModal(null)}
+                className="w-8 h-8 rounded-full bg-slate-900 text-amber-300 font-extrabold text-sm flex items-center justify-center flex-shrink-0 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="relative h-[420px] sm:h-[480px] rounded-2xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center">
+              <img
+                src={
+                  zoomPhotoModal.images[zoomPhotoModal.activeIdx] || "/logo.jpg"
+                }
+                alt={zoomPhotoModal.productName}
+                className="w-full h-full object-contain bg-white"
+              />
+              {zoomPhotoModal.images.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setZoomPhotoModal((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              activeIdx:
+                                prev.activeIdx === 0
+                                  ? prev.images.length - 1
+                                  : prev.activeIdx - 1,
+                            }
+                          : null
+                      )
+                    }
+                    className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/95 text-slate-900 font-extrabold shadow-md flex items-center justify-center cursor-pointer"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setZoomPhotoModal((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              activeIdx:
+                                prev.activeIdx === prev.images.length - 1
+                                  ? 0
+                                  : prev.activeIdx + 1,
+                            }
+                          : null
+                      )
+                    }
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/95 text-slate-900 font-extrabold shadow-md flex items-center justify-center cursor-pointer"
+                  >
+                    ›
+                  </button>
+                </>
+              )}
+            </div>
+
+            {zoomPhotoModal.images.length > 1 && (
+              <div className="flex items-center justify-center gap-2 pt-1">
+                {zoomPhotoModal.images.map((imgUrl, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() =>
+                      setZoomPhotoModal((prev) =>
+                        prev ? { ...prev, activeIdx: idx } : null
+                      )
+                    }
+                    className={`w-12 h-14 rounded-lg overflow-hidden border-2 bg-white cursor-pointer ${
+                      zoomPhotoModal.activeIdx === idx
+                        ? "border-[#0B192C] ring-2 ring-[#D4AF37]"
+                        : "border-slate-200 opacity-70"
+                    }`}
+                  >
+                    <img
+                      src={imgUrl}
+                      alt={`Angle ${idx + 1}`}
+                      className="w-full h-full object-contain"
+                    />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {selectedOrder &&
         (() => {
